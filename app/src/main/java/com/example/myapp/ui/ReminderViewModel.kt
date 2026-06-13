@@ -52,31 +52,35 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     private fun scanInitialMissedCalls(application: Application) {
         viewModelScope.launch {
-            val settings = settingsRepository.settings.first()
-            val sinceTime = if (settings.lastScanTimeMillis > 0) {
-                settings.lastScanTimeMillis
-            } else {
-                System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-            }
-
-            val scanner = MissedCallScanner(application)
-            val now = System.currentTimeMillis()
-            val missedCalls = scanner.scanMissedCallsSince(sinceTime)
-
-            for (call in missedCalls) {
-                val existing = repository.getByCallLogId(call.callLogId)
-                if (existing == null) {
-                    val reminder = MissedCallReminder(
-                        callLogId = call.callLogId,
-                        phoneNumber = call.phoneNumber,
-                        contactName = call.contactName,
-                        missedAt = call.missedAt,
-                        status = ReminderStatus.ACTIVE,
-                        nextNotifyAt = now,
-                        createdAt = now
-                    )
-                    repository.insertIfNotExists(reminder)
+            try {
+                val settings = settingsRepository.settings.first()
+                val sinceTime = if (settings.lastScanTimeMillis > 0) {
+                    settings.lastScanTimeMillis
+                } else {
+                    System.currentTimeMillis() - 24 * 60 * 60 * 1000L
                 }
+
+                val scanner = MissedCallScanner(application)
+                val now = System.currentTimeMillis()
+                val missedCalls = scanner.scanMissedCallsSince(sinceTime)
+
+                for (call in missedCalls) {
+                    val existing = repository.getByCallLogId(call.callLogId)
+                    if (existing == null) {
+                        val reminder = MissedCallReminder(
+                            callLogId = call.callLogId,
+                            phoneNumber = call.phoneNumber,
+                            contactName = call.contactName,
+                            missedAt = call.missedAt,
+                            status = ReminderStatus.ACTIVE,
+                            nextNotifyAt = now,
+                            createdAt = now
+                        )
+                        repository.insertIfNotExists(reminder)
+                    }
+                }
+            } catch (_: SecurityException) {
+                // Permission not yet granted; scan will run on next launch
             }
         }
     }
