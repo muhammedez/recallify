@@ -38,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.ui.components.EmptyState
@@ -116,36 +115,37 @@ fun RemindersScreen(
                 title = {
                     Text(
                         "CallNudge",
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
                 actions = {
                     FilledTonalButton(
                         onClick = { viewModel.scanNow() },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.padding(end = 4.dp)
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.padding(end = 4.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             "Scan",
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(start = 6.dp)
+                            modifier = Modifier.padding(start = 5.dp)
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(10.dp),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
@@ -164,7 +164,7 @@ fun RemindersScreen(
             if (activeReminders.isEmpty()) {
                 EmptyState(
                     title = "No reminders",
-                    subtitle = "Missed calls will appear here after scanning",
+                    subtitle = "Tap Scan or missed calls will appear here",
                     icon = Icons.Default.NotificationsOff
                 )
             } else {

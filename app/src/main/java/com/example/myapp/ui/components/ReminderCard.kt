@@ -51,14 +51,14 @@ fun ReminderCard(
         onClick = { onCardClick(reminder.callLogId) },
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -67,8 +67,7 @@ fun ReminderCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -79,7 +78,7 @@ fun ReminderCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -89,7 +88,7 @@ fun ReminderCard(
                     Icon(
                         imageVector = Icons.Default.Schedule,
                         contentDescription = null,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(13.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -100,30 +99,30 @@ fun ReminderCard(
                     )
                 }
                 Text(
-                    text = "${reminder.repeatCount} alerts sent",
+                    text = "${reminder.repeatCount} alerts",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Schedule,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(13.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Next: $nextReminderTime",
+                    text = "Next $nextReminderTime",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 4.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -137,36 +136,30 @@ fun ReminderCard(
                         context.startActivity(dialIntent)
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Call,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text("Call Back", modifier = Modifier.padding(start = 4.dp))
+                    Icon(Icons.Default.Call, null, Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Call", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
                 OutlinedButton(
                     onClick = { onSnooze(reminder.callLogId) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text("Snooze")
+                    Text("Snooze", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
                 Button(
                     onClick = { onMarkDone(reminder.callLogId) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.TaskAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text("Done", modifier = Modifier.padding(start = 4.dp))
+                    Icon(Icons.Default.TaskAlt, null, Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Done", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

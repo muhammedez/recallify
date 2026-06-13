@@ -3,14 +3,45 @@ package com.example.myapp.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+val Lexend = FontFamily(
+    Font(com.example.myapp.R.font.lexend_light, FontWeight.Light),
+    Font(com.example.myapp.R.font.lexend_regular, FontWeight.Normal),
+    Font(com.example.myapp.R.font.lexend_medium, FontWeight.Medium),
+    Font(com.example.myapp.R.font.lexend_semibold, FontWeight.SemiBold),
+    Font(com.example.myapp.R.font.lexend_bold, FontWeight.Bold),
+)
+
+private val AppTypography = Typography(
+    displayLarge = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Bold, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
+    displayMedium = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Bold, fontSize = 45.sp, lineHeight = 52.sp, letterSpacing = 0.sp),
+    displaySmall = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = 0.sp),
+    headlineLarge = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Bold, fontSize = 33.sp, lineHeight = 41.sp, letterSpacing = 0.sp),
+    headlineMedium = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.SemiBold, fontSize = 29.sp, lineHeight = 37.sp, letterSpacing = 0.sp),
+    headlineSmall = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.SemiBold, fontSize = 25.sp, lineHeight = 33.sp, letterSpacing = 0.sp),
+    titleLarge = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.SemiBold, fontSize = 23.sp, lineHeight = 29.sp, letterSpacing = 0.sp),
+    titleMedium = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 25.sp, letterSpacing = 0.15.sp),
+    titleSmall = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.1.sp),
+    bodyLarge = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 25.sp, letterSpacing = 0.5.sp),
+    bodyMedium = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.25.sp),
+    bodySmall = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.4.sp),
+    labelLarge = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.1.sp),
+    labelMedium = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.5.sp),
+    labelSmall = TextStyle(fontFamily = Lexend, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.5.sp),
+)
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF1B6EF3),
@@ -35,6 +66,7 @@ private val LightColors = lightColorScheme(
     onSurface = Color(0xFF1A1B20),
     surfaceVariant = Color(0xFFE1E2EC),
     onSurfaceVariant = Color(0xFF44464F),
+    surfaceContainerHigh = Color(0xFFEDEEF4),
     outline = Color(0xFF74777F),
     outlineVariant = Color(0xFFC4C6D0),
 )
@@ -62,6 +94,7 @@ private val DarkColors = darkColorScheme(
     onSurface = Color(0xFFE3E2E6),
     surfaceVariant = Color(0xFF44464F),
     onSurfaceVariant = Color(0xFFC4C6D0),
+    surfaceContainerHigh = Color(0xFF2A2B30),
     outline = Color(0xFF8E9099),
     outlineVariant = Color(0xFF44464F),
 )
@@ -82,6 +115,7 @@ fun CallNudgeTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
+        typography = AppTypography,
         content = content
     )
 }

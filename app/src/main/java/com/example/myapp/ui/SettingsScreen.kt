@@ -95,7 +95,7 @@ fun SettingsScreen(
             SettingsSection(title = "Reminder Settings") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -203,12 +203,12 @@ fun SettingsScreen(
             SettingsSection(title = "Debug Tools") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.scanNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp)) { Text("Run Scan Now") }
-                        OutlinedButton(onClick = { viewModel.sendTestNotification() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp)) { Text("Test Notification") }
+                        OutlinedButton(onClick = { viewModel.scanNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Scan Now") }
+                        OutlinedButton(onClick = { viewModel.sendTestNotification() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Test Notification") }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.runWorkerNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp)) { Text("Run Worker Now") }
-                        OutlinedButton(onClick = { viewModel.resetOnboarding() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp)) { Text("Reset Onboarding") }
+                        OutlinedButton(onClick = { viewModel.runWorkerNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Worker Now") }
+                        OutlinedButton(onClick = { viewModel.resetOnboarding() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Reset Onboarding") }
                     }
                 }
             }

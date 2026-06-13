@@ -139,7 +139,7 @@ fun ReminderDetailScreen(
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -149,7 +149,7 @@ fun ReminderDetailScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(r.phoneNumber, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        SuggestionChip(onClick = {}, label = { Text(r.status.name, style = MaterialTheme.typography.labelSmall) }, shape = RoundedCornerShape(8.dp))
+                        SuggestionChip(onClick = {}, label = { Text(r.status.name, style = MaterialTheme.typography.labelSmall) }, shape = RoundedCornerShape(5.dp))
                     }
                 }
             }
@@ -158,7 +158,7 @@ fun ReminderDetailScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -188,26 +188,29 @@ fun ReminderDetailScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     context.startActivity(Intent(Intent.ACTION_DIAL).apply { data = Uri.parse("tel:${r.phoneNumber}"); flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Default.Call, null, Modifier.size(16.dp))
-                    Text("Call Back", modifier = Modifier.padding(start = 4.dp))
+                }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
+                    Icon(Icons.Default.Call, null, Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Call", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
-                OutlinedButton(onClick = { showSnoozeDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Text("Snooze")
+                OutlinedButton(onClick = { showSnoozeDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
+                    Text("Snooze", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { viewModel.markCompleted(r.callLogId) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Default.TaskAlt, null, Modifier.size(16.dp))
-                    Text("Mark Done", modifier = Modifier.padding(start = 4.dp))
+                Button(onClick = { viewModel.markCompleted(r.callLogId) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
+                    Icon(Icons.Default.TaskAlt, null, Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Done", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
                 if (isActive) {
-                    OutlinedButton(onClick = { showDismissDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                        Icon(Icons.Default.Delete, null, Modifier.size(16.dp))
-                        Text("Dismiss", modifier = Modifier.padding(start = 4.dp))
+                    OutlinedButton(onClick = { showDismissDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
+                        Icon(Icons.Default.Delete, null, Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text("Dismiss", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
