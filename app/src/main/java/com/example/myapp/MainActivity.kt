@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ import androidx.work.WorkManager
 import com.example.myapp.notifications.ReminderNotificationManager
 import com.example.myapp.ui.HomeScreen
 import com.example.myapp.ui.PermissionScreen
+import com.example.myapp.ui.PrivacyScreen
 import com.example.myapp.ui.ReminderViewModel
 import com.example.myapp.ui.SettingsScreen
 import com.example.myapp.worker.MissedCallReminderWorker
@@ -80,12 +82,17 @@ class MainActivity : ComponentActivity() {
             requestPermissionLauncher.launch(getRequiredPermissions())
         }
 
+        val openActiveTab = intent.getBooleanExtra(
+            ReminderNotificationManager.EXTRA_OPEN_ACTIVE_TAB, false
+        )
+
         setContent {
             val viewModel: ReminderViewModel = viewModel()
             var currentScreen by remember { mutableStateOf(Screen.Home) }
+            var homeTabIndex by remember { mutableIntStateOf(if (openActiveTab) 0 else 0) }
 
-            if (allPermissionsGranted) {
-                LaunchedEffect(Unit) {
+            LaunchedEffect(allPermissionsGranted) {
+                if (allPermissionsGranted) {
                     viewModel.scanNow()
                 }
             }
@@ -108,13 +115,18 @@ class MainActivity : ComponentActivity() {
                 when (currentScreen) {
                     Screen.Home -> HomeScreen(
                         viewModel = viewModel,
-                        onNavigateToSettings = { currentScreen = Screen.Settings }
+                        onNavigateToSettings = { currentScreen = Screen.Settings },
+                        initialTabIndex = homeTabIndex
                     )
                     Screen.Settings -> SettingsScreen(
                         onBack = { currentScreen = Screen.Home },
                         viewModel = viewModel,
                         callLogGranted = callLogGranted,
-                        notificationsGranted = notificationsGranted
+                        notificationsGranted = notificationsGranted,
+                        onNavigateToPrivacy = { currentScreen = Screen.Privacy }
+                    )
+                    Screen.Privacy -> PrivacyScreen(
+                        onBack = { currentScreen = Screen.Settings }
                     )
                 }
             }
@@ -166,5 +178,5 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class Screen {
-    Home, Settings
+    Home, Settings, Privacy
 }

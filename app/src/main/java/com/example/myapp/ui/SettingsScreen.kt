@@ -52,7 +52,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     viewModel: ReminderViewModel? = null,
     callLogGranted: Boolean = false,
-    notificationsGranted: Boolean = false
+    notificationsGranted: Boolean = false,
+    onNavigateToPrivacy: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
@@ -258,6 +259,62 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+
+            // History Cleanup
+            Text(
+                text = "History Cleanup",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Auto-delete completed/dismissed reminders older than",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            val cleanupDays = settingsManager.historyCleanupDays
+            listOf(
+                0 to "Never",
+                7 to "7 days",
+                30 to "30 days",
+                90 to "90 days"
+            ).forEach { (days, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { settingsManager.historyCleanupDays = days }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = cleanupDays == days,
+                        onClick = { settingsManager.historyCleanupDays = days }
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+
+            // Privacy / About
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToPrivacy() }
+                    .padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Privacy & About",
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))

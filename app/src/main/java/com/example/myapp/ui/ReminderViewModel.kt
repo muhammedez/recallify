@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapp.calllog.MissedCallScanner
 import com.example.myapp.data.AppDatabase
+import com.example.myapp.data.DismissReason
 import com.example.myapp.data.MissedCallReminder
 import com.example.myapp.data.ReminderRepository
 import com.example.myapp.data.ReminderStatus
@@ -38,6 +39,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val settingsRepository: SettingsRepository
 
     val activeReminders: StateFlow<List<MissedCallReminder>>
+    val historyReminders: StateFlow<List<MissedCallReminder>>
     val activeReminderCount: StateFlow<Int>
     val settings: StateFlow<ReminderSettings>
 
@@ -50,6 +52,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     sealed class UiEvent {
         data class ScanResult(val newCount: Int) : UiEvent()
         data class Error(val message: String) : UiEvent()
+        data class ActionUndo(val callLogId: Long, val action: String) : UiEvent()
     }
 
     init {
@@ -61,6 +64,9 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         activeReminders = repository.getActiveReminders()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+        historyReminders = repository.getHistoryReminders()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
         activeReminderCount = activeReminders
             .map { it.size }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -69,8 +75,6 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReminderSettings())
 
         loadWorkerStatus()
-
-        scanInitialMissedCalls(application)
     }
 
     private fun loadWorkerStatus() {
@@ -94,41 +98,6 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 } catch (_: Exception) {
                     "Unknown"
                 }
-            }
-        }
-    }
-
-    private fun scanInitialMissedCalls(application: Application) {
-        viewModelScope.launch {
-            try {
-                val settings = settingsRepository.settings.first()
-                val sinceTime = if (settings.lastScanTimeMillis > 0) {
-                    settings.lastScanTimeMillis
-                } else {
-                    System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-                }
-
-                val scanner = MissedCallScanner(application)
-                val now = System.currentTimeMillis()
-                val missedCalls = scanner.scanMissedCallsSince(sinceTime)
-
-                for (call in missedCalls) {
-                    val existing = repository.getByCallLogId(call.callLogId)
-                    if (existing == null) {
-                        val reminder = MissedCallReminder(
-                            callLogId = call.callLogId,
-                            phoneNumber = call.phoneNumber,
-                            contactName = call.contactName,
-                            missedAt = call.missedAt,
-                            status = ReminderStatus.ACTIVE,
-                            nextNotifyAt = now,
-                            createdAt = now
-                        )
-                        repository.insertIfNotExists(reminder)
-                    }
-                }
-            } catch (_: SecurityException) {
-                // Permission not yet granted; scan will run on next launch
             }
         }
     }
@@ -180,13 +149,27 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.markCompleted(callLogId)
             notificationManager.cancelNotification(callLogId)
+            _events.emit(UiEvent.ActionUndo(callLogId, "marked done"))
+        }
+    }
+
+    fun undoMarkCompleted(callLogId: Long) {
+        viewModelScope.launch {
+            repository.undoComplete(callLogId)
         }
     }
 
     fun dismissReminder(callLogId: Long) {
         viewModelScope.launch {
-            repository.markDismissed(callLogId)
+            repository.markDismissed(callLogId, DismissReason.USER_DISMISSED)
             notificationManager.cancelNotification(callLogId)
+            _events.emit(UiEvent.ActionUndo(callLogId, "dismissed"))
+        }
+    }
+
+    fun undoDismissReminder(callLogId: Long) {
+        viewModelScope.launch {
+            repository.undoDismiss(callLogId)
         }
     }
 

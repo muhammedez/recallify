@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -30,8 +31,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.data.MissedCallReminder
+import com.example.myapp.data.ReminderStatus
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,12 +62,16 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     viewModel: ReminderViewModel,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    initialTabIndex: Int = 0
 ) {
-    val reminders by viewModel.activeReminders.collectAsStateWithLifecycle()
+    val activeReminders by viewModel.activeReminders.collectAsStateWithLifecycle()
+    val historyReminders by viewModel.historyReminders.collectAsStateWithLifecycle()
+    var selectedTab by remember { mutableIntStateOf(initialTabIndex) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -75,6 +85,19 @@ fun HomeScreen(
                 }
                 is ReminderViewModel.UiEvent.Error -> {
                     snackbarHostState.showSnackbar(event.message)
+                }
+                is ReminderViewModel.UiEvent.ActionUndo -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Reminder ${event.action}. Undo",
+                        actionLabel = "Undo",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        when (event.action) {
+                            "marked done" -> viewModel.undoMarkCompleted(event.callLogId)
+                            "dismissed" -> viewModel.undoDismissReminder(event.callLogId)
+                        }
+                    }
                 }
             }
         }
@@ -117,18 +140,20 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text("CallNudge") },
                 actions = {
-                    IconButton(onClick = { viewModel.scanNow() }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Scan now"
-                        )
-                    }
-                    if (reminders.isNotEmpty()) {
-                        IconButton(onClick = { showClearDialog = true }) {
+                    if (selectedTab == 0) {
+                        IconButton(onClick = { viewModel.scanNow() }) {
                             Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Clear all"
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Scan now"
                             )
+                        }
+                        if (activeReminders.isNotEmpty()) {
+                            IconButton(onClick = { showClearDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Clear all"
+                                )
+                            }
                         }
                     }
                     IconButton(onClick = onNavigateToSettings) {
@@ -141,43 +166,248 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add reminder"
-                )
+            if (selectedTab == 0) {
+                FloatingActionButton(onClick = { showAddDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add reminder"
+                    )
+                }
             }
         }
     ) { padding ->
-        if (reminders.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.padding(padding)) {
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Active") }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("History") }
+                )
+            }
+
+            when (selectedTab) {
+                0 -> {
+                    if (activeReminders.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "No reminders",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "New missed calls will appear here",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn {
+                            items(activeReminders, key = { it.callLogId }) { reminder ->
+                                ActiveReminderCard(reminder, viewModel, dateFormat)
+                            }
+                        }
+                    }
+                }
+                1 -> {
+                    if (historyReminders.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "No history",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Completed or dismissed reminders appear here",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn {
+                            items(historyReminders, key = { it.callLogId }) { reminder ->
+                                HistoryReminderCard(reminder, dateFormat, viewModel)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveReminderCard(
+    reminder: MissedCallReminder,
+    viewModel: ReminderViewModel,
+    dateFormat: SimpleDateFormat
+) {
+    val context = LocalContext.current
+    val displayName = reminder.contactName ?: reminder.phoneNumber
+    val missedTime = dateFormat.format(Date(reminder.missedAt))
+    val nextReminderTime = dateFormat.format(Date(reminder.nextNotifyAt))
+    var showSnoozeDialog by remember { mutableStateOf(false) }
+    var showDismissDialog by remember { mutableStateOf(false) }
+
+    if (showSnoozeDialog) {
+        SnoozeDialog(
+            onDismiss = { showSnoozeDialog = false },
+            onSnooze = { minutes ->
+                viewModel.snoozeReminder(reminder.callLogId, minutes)
+                showSnoozeDialog = false
+            }
+        )
+    }
+
+    if (showDismissDialog) {
+        AlertDialog(
+            onDismissRequest = { showDismissDialog = false },
+            title = { Text("Dismiss Reminder") },
+            text = { Text("Dismiss this reminder? It will move to History.") },
+            confirmButton = {
+                Button(onClick = {
+                    viewModel.dismissReminder(reminder.callLogId)
+                    showDismissDialog = false
+                }) {
+                    Text("Dismiss")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDismissDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = displayName, style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "No reminders",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "New missed calls will appear here",
+                        text = reminder.phoneNumber,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.padding(padding)
-            ) {
-                items(reminders, key = { it.callLogId }) { reminder ->
-                    ReminderItem(reminder, viewModel)
+                IconButton(onClick = { showDismissDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Dismiss reminder"
+                    )
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            ReminderDetailRow("Missed at", missedTime)
+            ReminderDetailRow("Reminders sent", "${reminder.repeatCount}")
+            ReminderDetailRow("Next reminder", nextReminderTime)
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val dialIntent = Intent(Intent.ACTION_DIAL).apply {
+                        data = Uri.parse("tel:${reminder.phoneNumber}")
+                    }
+                    context.startActivity(dialIntent)
+                }) {
+                    Text("Call Back")
+                }
+                OutlinedButton(onClick = { showSnoozeDialog = true }) {
+                    Text("Snooze")
+                }
+                Button(onClick = { viewModel.markCompleted(reminder.callLogId) }) {
+                    Text("Mark Done")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryReminderCard(
+    reminder: MissedCallReminder,
+    dateFormat: SimpleDateFormat,
+    viewModel: ReminderViewModel
+) {
+    val displayName = reminder.contactName ?: reminder.phoneNumber
+    val missedTime = dateFormat.format(Date(reminder.missedAt))
+    val isCompleted = reminder.status == ReminderStatus.COMPLETED
+    val statusLabel = if (isCompleted) "Completed" else "Dismissed"
+    val statusTime = if (isCompleted) reminder.completedAt else reminder.dismissedAt
+    val statusTimeStr = statusTime?.let { dateFormat.format(Date(it)) } ?: ""
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = displayName, style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = reminder.phoneNumber,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (isCompleted) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            ReminderDetailRow("Missed at", missedTime)
+            if (isCompleted) {
+                ReminderDetailRow("Completed", statusTimeStr)
+            } else {
+                ReminderDetailRow("Dismissed", statusTimeStr)
+                reminder.dismissReason?.let { reason ->
+                    val reasonLabel = when (reason) {
+                        "MAX_REPEAT_REACHED" -> "Max repeat reached"
+                        "USER_DISMISSED" -> "User dismissed"
+                        else -> reason
+                    }
+                    ReminderDetailRow("Reason", reasonLabel)
+                }
+            }
+            ReminderDetailRow("Status", statusLabel)
         }
     }
 }
@@ -238,85 +468,6 @@ private fun AddReminderDialog(
             }
         }
     )
-}
-
-@Composable
-fun ReminderItem(reminder: MissedCallReminder, viewModel: ReminderViewModel) {
-    val context = LocalContext.current
-    val displayName = reminder.contactName ?: reminder.phoneNumber
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
-    val missedTime = dateFormat.format(Date(reminder.missedAt))
-    val nextReminderTime = dateFormat.format(Date(reminder.nextNotifyAt))
-    var showSnoozeDialog by remember { mutableStateOf(false) }
-
-    if (showSnoozeDialog) {
-        SnoozeDialog(
-            onDismiss = { showSnoozeDialog = false },
-            onSnooze = { minutes ->
-                viewModel.snoozeReminder(reminder.callLogId, minutes)
-                showSnoozeDialog = false
-            }
-        )
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = reminder.phoneNumber,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = { viewModel.deleteReminder(reminder.callLogId) }) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete reminder"
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            ReminderDetailRow("Missed at", missedTime)
-            ReminderDetailRow("Reminders sent", "${reminder.repeatCount}")
-            ReminderDetailRow("Next reminder", nextReminderTime)
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(onClick = {
-                    val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                        data = Uri.parse("tel:${reminder.phoneNumber}")
-                    }
-                    context.startActivity(dialIntent)
-                }) {
-                    Text("Call Back")
-                }
-                OutlinedButton(onClick = { showSnoozeDialog = true }) {
-                    Text("Snooze")
-                }
-                Button(onClick = { viewModel.markCompleted(reminder.callLogId) }) {
-                    Text("Mark Done")
-                }
-            }
-        }
-    }
 }
 
 @Composable

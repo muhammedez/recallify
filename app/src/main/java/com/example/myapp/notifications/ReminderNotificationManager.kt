@@ -22,6 +22,7 @@ class ReminderNotificationManager(private val context: Context) {
         const val EXTRA_CALL_LOG_ID = "call_log_id"
         const val EXTRA_PHONE_NUMBER = "phone_number"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
+        const val EXTRA_OPEN_ACTIVE_TAB = "open_active_tab"
     }
 
     fun createNotificationChannel() {
@@ -45,6 +46,7 @@ class ReminderNotificationManager(private val context: Context) {
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_ACTIVE_TAB, true)
         }
         val openPendingIntent = PendingIntent.getActivity(
             context, notificationId, openIntent,
