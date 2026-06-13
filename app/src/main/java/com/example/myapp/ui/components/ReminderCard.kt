@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Button
@@ -147,6 +148,8 @@ fun ReminderCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(6.dp)
                 ) {
+                    Icon(Icons.Default.Alarm, null, Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.size(4.dp))
                     Text("Snooze", maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
                 Button(
