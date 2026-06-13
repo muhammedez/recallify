@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var callLogPermanentlyDenied by mutableStateOf(false)
     private var notificationsGranted by mutableStateOf(true)
     private var notificationsPermanentlyDenied by mutableStateOf(false)
+    private var hasLaunchedPermissionRequest = false
 
     private fun updatePermissionState() {
         allPermissionsGranted = checkAllPermissions()
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
             this, Manifest.permission.READ_CALL_LOG
         ) == PackageManager.PERMISSION_GRANTED
         callLogPermanentlyDenied = !callLogGranted &&
+                hasLaunchedPermissionRequest &&
                 !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALL_LOG)
         notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
         }
         notificationsPermanentlyDenied = !notificationsGranted &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                hasLaunchedPermissionRequest &&
                 !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
         permissionPermanentlyDenied = callLogPermanentlyDenied || notificationsPermanentlyDenied
     }
@@ -62,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
+        hasLaunchedPermissionRequest = true
         updatePermissionState()
     }
 
@@ -71,16 +76,19 @@ class MainActivity : ComponentActivity() {
         scheduleWorkManager()
         updatePermissionState()
 
-        val isFirstLaunch = savedInstanceState == null
-        if (isFirstLaunch && !allPermissionsGranted && !permissionPermanentlyDenied) {
-            window.decorView.post {
-                requestPermissionLauncher.launch(getRequiredPermissions())
-            }
+        if (!allPermissionsGranted && !permissionPermanentlyDenied) {
+            requestPermissionLauncher.launch(getRequiredPermissions())
         }
 
         setContent {
             val viewModel: ReminderViewModel = viewModel()
             var currentScreen by remember { mutableStateOf(Screen.Home) }
+
+            if (allPermissionsGranted) {
+                LaunchedEffect(Unit) {
+                    viewModel.scanNow()
+                }
+            }
 
             if (!allPermissionsGranted) {
                 PermissionScreen(
@@ -103,7 +111,10 @@ class MainActivity : ComponentActivity() {
                         onNavigateToSettings = { currentScreen = Screen.Settings }
                     )
                     Screen.Settings -> SettingsScreen(
-                        onBack = { currentScreen = Screen.Home }
+                        onBack = { currentScreen = Screen.Home },
+                        viewModel = viewModel,
+                        callLogGranted = callLogGranted,
+                        notificationsGranted = notificationsGranted
                     )
                 }
             }
