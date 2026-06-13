@@ -111,7 +111,10 @@ class MainActivity : ComponentActivity() {
                         onNavigateToSettings = { currentScreen = Screen.Settings }
                     )
                     Screen.Settings -> SettingsScreen(
-                        onBack = { currentScreen = Screen.Home }
+                        onBack = { currentScreen = Screen.Home },
+                        viewModel = viewModel,
+                        callLogGranted = callLogGranted,
+                        notificationsGranted = notificationsGranted
                     )
                 }
             }

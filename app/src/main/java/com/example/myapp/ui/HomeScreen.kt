@@ -268,13 +268,20 @@ fun ReminderItem(reminder: MissedCallReminder, viewModel: ReminderViewModel) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = reminder.phoneNumber,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 IconButton(onClick = { viewModel.deleteReminder(reminder.callLogId) }) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -282,27 +289,13 @@ fun ReminderItem(reminder: MissedCallReminder, viewModel: ReminderViewModel) {
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Missed at: $missedTime",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                text = "Reminders sent: ${reminder.repeatCount}",
-                style = MaterialTheme.typography.bodySmall
-            )
-            if (reminder.contactName != null) {
-                Text(
-                    text = reminder.phoneNumber,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = "Next reminder: $nextReminderTime",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            ReminderDetailRow("Missed at", missedTime)
+            ReminderDetailRow("Reminders sent", "${reminder.repeatCount}")
+            ReminderDetailRow("Next reminder", nextReminderTime)
+
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -315,15 +308,34 @@ fun ReminderItem(reminder: MissedCallReminder, viewModel: ReminderViewModel) {
                 }) {
                     Text("Call Back")
                 }
-                Button(onClick = { viewModel.markCompleted(reminder.callLogId) }) {
-                    Text("Mark Done")
-                }
                 OutlinedButton(onClick = { showSnoozeDialog = true }) {
                     Text("Snooze")
+                }
+                Button(onClick = { viewModel.markCompleted(reminder.callLogId) }) {
+                    Text("Mark Done")
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ReminderDetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+    Spacer(modifier = Modifier.height(2.dp))
 }
 
 @Composable

@@ -11,6 +11,7 @@ import com.example.myapp.data.ReminderStatus
 import com.example.myapp.notifications.ReminderNotificationManager
 import com.example.myapp.settings.SettingsRepository
 import kotlinx.coroutines.flow.first
+import java.util.Calendar
 
 class MissedCallReminderWorker(
     appContext: Context,
@@ -51,6 +52,25 @@ class MissedCallReminderWorker(
 
         val dueReminders = repository.getRemindersDueForNotification(now)
         for (reminder in dueReminders) {
+            if (settings.maxRepeatCount > 0 && reminder.repeatCount >= settings.maxRepeatCount) {
+                repository.markDismissed(reminder.callLogId)
+                continue
+            }
+
+            if (settings.quietHoursEnabled) {
+                val calendar = Calendar.getInstance()
+                calendar.timeInMillis = now
+                val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+                val start = settings.quietHoursStartMinutes
+                val end = settings.quietHoursEndMinutes
+                val inQuietHours = if (start <= end) {
+                    currentMinutes in start until end
+                } else {
+                    currentMinutes >= start || currentMinutes < end
+                }
+                if (inQuietHours) continue
+            }
+
             notificationManager.showReminderNotification(reminder)
 
             val updated = reminder.copy(

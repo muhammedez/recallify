@@ -12,16 +12,25 @@ import com.example.myapp.notifications.ReminderNotificationManager
 import com.example.myapp.settings.SettingsRepository
 import com.example.myapp.worker.MissedCallReminderWorker
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkQuery
+import com.example.myapp.settings.ReminderSettings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import com.google.common.util.concurrent.ListenableFuture
 
 class ReminderViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: ReminderRepository
@@ -29,9 +38,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val settingsRepository: SettingsRepository
 
     val activeReminders: StateFlow<List<MissedCallReminder>>
+    val activeReminderCount: StateFlow<Int>
+    val settings: StateFlow<ReminderSettings>
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    private val _workerStatus = MutableStateFlow("Loading...")
+    val workerStatus: StateFlow<String> = _workerStatus.asStateFlow()
 
     sealed class UiEvent {
         data class ScanResult(val newCount: Int) : UiEvent()
@@ -47,7 +61,41 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         activeReminders = repository.getActiveReminders()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+        activeReminderCount = activeReminders
+            .map { it.size }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+        settings = settingsRepository.settings
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReminderSettings())
+
+        loadWorkerStatus()
+
         scanInitialMissedCalls(application)
+    }
+
+    private fun loadWorkerStatus() {
+        viewModelScope.launch {
+            _workerStatus.value = withContext(Dispatchers.IO) {
+                val workManager = WorkManager.getInstance(getApplication<Application>())
+                val query = WorkQuery.Builder
+                    .fromUniqueWorkNames(listOf("call_nudge_work"))
+                    .addStates(listOf(
+                        WorkInfo.State.ENQUEUED,
+                        WorkInfo.State.RUNNING,
+                        WorkInfo.State.SUCCEEDED,
+                        WorkInfo.State.FAILED,
+                        WorkInfo.State.CANCELLED
+                    ))
+                    .build()
+                try {
+                    val list = workManager.getWorkInfos(query).get()
+                    if (list.isEmpty()) "Not scheduled"
+                    else list.first().state.name.lowercase().replaceFirstChar { it.uppercase() }
+                } catch (_: Exception) {
+                    "Unknown"
+                }
+            }
+        }
     }
 
     private fun scanInitialMissedCalls(application: Application) {
