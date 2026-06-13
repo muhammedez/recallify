@@ -26,7 +26,8 @@ class SettingsRepository(private val context: Context) {
             quietHoursEnabled = prefs[KEY_QUIET_ENABLED] ?: false,
             quietHoursStartMinutes = prefs[KEY_QUIET_START] ?: (22 * 60),
             quietHoursEndMinutes = prefs[KEY_QUIET_END] ?: (7 * 60),
-            historyCleanupDays = prefs[KEY_HISTORY_CLEANUP] ?: 30
+            historyCleanupDays = prefs[KEY_HISTORY_CLEANUP] ?: 30,
+            hasCompletedOnboarding = prefs[KEY_ONBOARDING] ?: false
         )
     }
 
@@ -58,6 +59,14 @@ class SettingsRepository(private val context: Context) {
         dataStore.edit { it[KEY_HISTORY_CLEANUP] = days }
     }
 
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { it[KEY_ONBOARDING] = completed }
+    }
+
+    suspend fun resetOnboarding() {
+        dataStore.edit { it.remove(KEY_ONBOARDING) }
+    }
+
     companion object {
         private val KEY_INTERVAL = intPreferencesKey("default_reminder_interval_minutes")
         private val KEY_LAST_SCAN = longPreferencesKey("last_scan_time_millis")
@@ -67,5 +76,6 @@ class SettingsRepository(private val context: Context) {
         private val KEY_QUIET_START = intPreferencesKey("quiet_hours_start_minutes")
         private val KEY_QUIET_END = intPreferencesKey("quiet_hours_end_minutes")
         private val KEY_HISTORY_CLEANUP = intPreferencesKey("history_cleanup_days")
+        private val KEY_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
     }
 }

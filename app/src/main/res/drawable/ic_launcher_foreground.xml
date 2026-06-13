@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Background circle -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0" />
+    <!-- Phone body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,30h24c2.2,0 4,1.8 4,4v40c0,2.2 -1.8,4 -4,4H42c-2.2,0 -4,-1.8 -4,-4V34c0,-2.2 1.8,-4 4,-4zM42,34v36h24V34H42z" />
+    <!-- Notification bell -->
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M54,40c-3.3,0 -6,2.7 -6,6v3h-2l1,1v2h14v-2l1,-1h-2v-3c0,-3.3 -2.7,-6 -6,-6zM54,57c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.9,2 2,2z" />
+</vector>

@@ -12,7 +12,10 @@ import com.example.myapp.data.ReminderStatus
 import com.example.myapp.notifications.ReminderNotificationManager
 import com.example.myapp.settings.SettingsRepository
 import com.example.myapp.worker.MissedCallReminderWorker
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
@@ -239,6 +242,81 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             _detailReminder.value = activeReminders.value.find { it.callLogId == callLogId }
                 ?: historyReminders.value.find { it.callLogId == callLogId }
                 ?: repository.getByCallLogId(callLogId)
+        }
+    }
+
+    fun performHealthCheck() {
+        viewModelScope.launch {
+            try {
+                val workManager = WorkManager.getInstance(getApplication<Application>())
+                val query = WorkQuery.Builder
+                    .fromUniqueWorkNames(listOf("call_nudge_work"))
+                    .addStates(listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
+                    .build()
+                val activeWork = workManager.getWorkInfos(query).get()
+                if (activeWork.isEmpty()) {
+                    val workRequest = PeriodicWorkRequestBuilder<MissedCallReminderWorker>(
+                        15, TimeUnit.MINUTES
+                    )
+                        .setConstraints(Constraints.Builder().build())
+                        .build()
+                    workManager.enqueueUniquePeriodicWork(
+                        "call_nudge_work",
+                        ExistingPeriodicWorkPolicy.KEEP,
+                        workRequest
+                    )
+                    val immediateWork = OneTimeWorkRequestBuilder<MissedCallReminderWorker>()
+                        .build()
+                    workManager.enqueue(immediateWork)
+                }
+            } catch (_: Exception) { }
+            loadWorkerStatus()
+        }
+    }
+
+    fun sendTestNotification() {
+        viewModelScope.launch {
+            try {
+                val testReminder = MissedCallReminder(
+                    callLogId = -1,
+                    phoneNumber = "555-0123",
+                    contactName = "Test Reminder",
+                    missedAt = System.currentTimeMillis(),
+                    status = ReminderStatus.ACTIVE,
+                    nextNotifyAt = System.currentTimeMillis()
+                )
+                notificationManager.showReminderNotification(testReminder)
+            } catch (_: Exception) {
+                _events.emit(UiEvent.Error("Failed to send test notification"))
+            }
+        }
+    }
+
+    fun runWorkerNow() {
+        viewModelScope.launch {
+            try {
+                val workRequest = OneTimeWorkRequestBuilder<MissedCallReminderWorker>()
+                    .build()
+                WorkManager.getInstance(getApplication<Application>()).enqueue(workRequest)
+            } catch (_: Exception) {
+                _events.emit(UiEvent.Error("Failed to run worker"))
+            }
+        }
+    }
+
+    fun resetOnboarding() {
+        viewModelScope.launch {
+            try {
+                settingsRepository.resetOnboarding()
+            } catch (_: Exception) { }
+        }
+    }
+
+    fun onboardingCompleted() {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setOnboardingCompleted(true)
+            } catch (_: Exception) { }
         }
     }
 }

@@ -7,6 +7,7 @@ import com.example.myapp.calllog.MissedCallScanner
 import com.example.myapp.data.AppDatabase
 import com.example.myapp.data.DismissReason
 import com.example.myapp.data.MissedCallReminder
+import com.example.myapp.data.ReminderLogic
 import com.example.myapp.data.ReminderRepository
 import com.example.myapp.data.ReminderStatus
 import com.example.myapp.notifications.ReminderNotificationManager
@@ -53,7 +54,7 @@ class MissedCallReminderWorker(
 
         val dueReminders = repository.getRemindersDueForNotification(now)
         for (reminder in dueReminders) {
-            if (settings.maxRepeatCount > 0 && reminder.repeatCount >= settings.maxRepeatCount) {
+            if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, settings.maxRepeatCount)) {
                 repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
                 continue
             }
@@ -62,14 +63,9 @@ class MissedCallReminderWorker(
                 val calendar = Calendar.getInstance()
                 calendar.timeInMillis = now
                 val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
-                val start = settings.quietHoursStartMinutes
-                val end = settings.quietHoursEndMinutes
-                val inQuietHours = if (start <= end) {
-                    currentMinutes in start until end
-                } else {
-                    currentMinutes >= start || currentMinutes < end
+                if (ReminderLogic.isInQuietHours(currentMinutes, settings.quietHoursStartMinutes, settings.quietHoursEndMinutes)) {
+                    continue
                 }
-                if (inQuietHours) continue
             }
 
             notificationManager.showReminderNotification(reminder)

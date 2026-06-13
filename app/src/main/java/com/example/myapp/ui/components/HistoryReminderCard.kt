@@ -7,11 +7,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,16 +43,24 @@ fun HistoryReminderCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = displayName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = reminder.phoneNumber,
@@ -55,31 +68,62 @@ fun HistoryReminderCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (isCompleted) {
+                SuggestionChip(
+                    onClick = {},
+                    label = { Text(statusLabel, style = MaterialTheme.typography.labelSmall) },
+                    shape = RoundedCornerShape(5.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Missed $missedTime",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+
+            if (statusTimeStr.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        modifier = Modifier.size(13.dp),
+                        tint = if (isCompleted) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "$statusLabel $statusTimeStr",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-            DetailRow("Missed at", missedTime)
-            if (isCompleted) {
-                DetailRow("Completed", statusTimeStr)
-            } else {
-                DetailRow("Dismissed", statusTimeStr)
-                reminder.dismissReason?.let { reason ->
-                    val reasonLabel = when (reason) {
-                        "MAX_REPEAT_REACHED" -> "Max repeat reached"
-                        "USER_DISMISSED" -> "User dismissed"
-                        else -> reason
-                    }
-                    DetailRow("Reason", reasonLabel)
+            reminder.dismissReason?.let { reason ->
+                val reasonLabel = when (reason) {
+                    "MAX_REPEAT_REACHED" -> "Max repeat reached"
+                    "USER_DISMISSED" -> "User dismissed"
+                    else -> reason
                 }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = reasonLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
-            DetailRow("Status", statusLabel)
         }
     }
 }
