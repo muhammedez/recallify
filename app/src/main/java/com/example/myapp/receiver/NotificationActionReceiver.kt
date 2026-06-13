@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import com.example.myapp.data.AppDatabase
 import com.example.myapp.data.ReminderRepository
+import com.example.myapp.data.ReminderStatus
 import com.example.myapp.data.SettingsManager
 import com.example.myapp.notifications.ReminderNotificationManager
 import kotlinx.coroutines.CoroutineScope
@@ -32,15 +33,22 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         when (intent.action) {
             ReminderNotificationManager.ACTION_CALL_BACK -> {
-                val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                    data = Uri.parse("tel:$phoneNumber")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(dialIntent)
+                try {
+                    val dialIntent = Intent(Intent.ACTION_DIAL).apply {
+                        data = Uri.parse("tel:$phoneNumber")
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    context.startActivity(dialIntent)
+                } catch (_: Exception) { }
             }
             ReminderNotificationManager.ACTION_MARK_DONE -> {
                 scope.launch {
-                    repository.markCompleted(callLogId)
+                    try {
+                        val reminder = repository.getByCallLogId(callLogId)
+                        if (reminder?.status == ReminderStatus.ACTIVE) {
+                            repository.markCompleted(callLogId)
+                        }
+                    } catch (_: Exception) { }
                 }
                 cancelNotification(context, notificationId)
             }
@@ -48,7 +56,12 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 val settingsManager = SettingsManager(context)
                 val interval = settingsManager.defaultReminderIntervalMinutes
                 scope.launch {
-                    repository.snooze(callLogId, interval)
+                    try {
+                        val reminder = repository.getByCallLogId(callLogId)
+                        if (reminder?.status == ReminderStatus.ACTIVE) {
+                            repository.snooze(callLogId, interval)
+                        }
+                    } catch (_: Exception) { }
                 }
                 cancelNotification(context, notificationId)
             }
@@ -56,8 +69,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
     }
 
     private fun cancelNotification(context: Context, notificationId: Int) {
-        val manager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.cancel(notificationId)
+        try {
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(notificationId)
+        } catch (_: Exception) { }
     }
 }

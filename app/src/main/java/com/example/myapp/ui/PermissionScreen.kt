@@ -62,14 +62,14 @@ fun PermissionScreen(
 
         if (allPermanentlyDenied) {
             Text(
-                text = "Permissions were permanently denied. Open Settings to grant them manually.",
+                text = "Permission is required for CallNudge to work properly.",
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onRequestPermissions) {
-                Text("Open Settings")
+                Text("Open App Settings")
             }
         } else {
             Button(onClick = onRequestPermissions) {
