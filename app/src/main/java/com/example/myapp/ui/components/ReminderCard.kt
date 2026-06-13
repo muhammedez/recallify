@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,32 +138,35 @@ fun ReminderCard(
                         context.startActivity(dialIntent)
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(6.dp)
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                 ) {
-                    Icon(Icons.Default.Call, null, Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Call", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    Icon(Icons.Default.Call, null, Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
+                    Text("Call", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                 }
                 OutlinedButton(
                     onClick = { onSnooze(reminder.callLogId) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(6.dp)
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                 ) {
-                    Icon(Icons.Default.Alarm, null, Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Snooze", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    Icon(Icons.Default.Alarm, null, Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
+                    Text("Snooze", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                 }
                 Button(
                     onClick = { onMarkDone(reminder.callLogId) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Icon(Icons.Default.TaskAlt, null, Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Done", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    Icon(Icons.Default.TaskAlt, null, Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
+                    Text("Done", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

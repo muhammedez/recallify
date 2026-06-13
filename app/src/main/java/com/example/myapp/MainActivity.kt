@@ -185,14 +185,13 @@ class MainActivity : ComponentActivity() {
             } else {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
-                val topLevelRoutes = listOf("reminders", "history", "settings")
-                val showBottomBar = currentRoute in topLevelRoutes || currentRoute == null
+                val showBottomBar = currentRoute == "main" || currentRoute == null
 
                 Scaffold(
                     bottomBar = {
                         if (showBottomBar) {
                             NavigationBar {
-                                topLevelRoutes.forEachIndexed { index, route ->
+                                bottomNavItems.forEachIndexed { index, item ->
                                     val item = bottomNavItems[index]
                                     val selected = selectedTab == index
                                     NavigationBarItem(
@@ -214,50 +213,47 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 ) { innerPadding ->
-                    if (showBottomBar) {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                            beyondViewportPageCount = 1
-                        ) { page ->
-                            when (page) {
-                                0 -> RemindersScreen(
-                                    viewModel = viewModel,
-                                    onNavigateToDetail = { callLogId ->
-                                        navController.navigate("reminder_detail/$callLogId")
-                                    }
-                                )
-                                1 -> HistoryScreen(viewModel = viewModel)
-                                2 -> SettingsScreen(
-                                    viewModel = viewModel,
-                                    onNavigateToPrivacy = { navController.navigate("privacy") },
-                                    callLogGranted = callLogGranted,
-                                    notificationsGranted = notificationsGranted
-                                )
+                    NavHost(
+                        navController = navController,
+                        startDestination = "main",
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        composable("main") {
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize(),
+                                beyondViewportPageCount = 1
+                            ) { page ->
+                                when (page) {
+                                    0 -> RemindersScreen(
+                                        viewModel = viewModel,
+                                        onNavigateToDetail = { callLogId ->
+                                            navController.navigate("reminder_detail/$callLogId")
+                                        }
+                                    )
+                                    1 -> HistoryScreen(viewModel = viewModel)
+                                    2 -> SettingsScreen(
+                                        viewModel = viewModel,
+                                        onNavigateToPrivacy = { navController.navigate("privacy") },
+                                        callLogGranted = callLogGranted,
+                                        notificationsGranted = notificationsGranted
+                                    )
+                                }
                             }
                         }
-                    } else {
-                        NavHost(
-                            navController = navController,
-                            startDestination = "privacy",
-                            modifier = Modifier.padding(innerPadding)
-                        ) {
-                            composable(
-                                route = "reminder_detail/{callLogId}",
-                                arguments = listOf(navArgument("callLogId") { type = NavType.LongType })
-                            ) { backStackEntry ->
-                                val callLogId = backStackEntry.arguments?.getLong("callLogId") ?: 0L
-                                ReminderDetailScreen(
-                                    callLogId = callLogId,
-                                    viewModel = viewModel,
-                                    onBack = { navController.popBackStack() }
-                                )
-                            }
-                            composable("privacy") {
-                                PrivacyScreen(onBack = { navController.popBackStack() })
-                            }
+                        composable(
+                            route = "reminder_detail/{callLogId}",
+                            arguments = listOf(navArgument("callLogId") { type = NavType.LongType })
+                        ) { backStackEntry ->
+                            val callLogId = backStackEntry.arguments?.getLong("callLogId") ?: 0L
+                            ReminderDetailScreen(
+                                callLogId = callLogId,
+                                viewModel = viewModel,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("privacy") {
+                            PrivacyScreen(onBack = { navController.popBackStack() })
                         }
                     }
                 }

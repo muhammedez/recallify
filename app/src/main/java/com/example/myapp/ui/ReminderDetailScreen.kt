@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -191,29 +192,31 @@ fun ReminderDetailScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     context.startActivity(Intent(Intent.ACTION_DIAL).apply { data = Uri.parse("tel:${r.phoneNumber}"); flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
-                    Icon(Icons.Default.Call, null, Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Call", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                    Icon(Icons.Default.Call, null, Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
+                    Text("Call", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                 }
-                OutlinedButton(onClick = { showSnoozeDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
-                    Text("Snooze", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                OutlinedButton(onClick = { showSnoozeDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                    Icon(Icons.Default.Alarm, null, Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
+                    Text("Snooze", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { viewModel.markCompleted(r.callLogId) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
-                    Icon(Icons.Default.TaskAlt, null, Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Done", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                Button(onClick = { viewModel.markCompleted(r.callLogId) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                    Icon(Icons.Default.TaskAlt, null, Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
+                    Text("Done", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                 }
                 if (isActive) {
-                    OutlinedButton(onClick = { showDismissDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp)) {
-                        Icon(Icons.Default.Delete, null, Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text("Dismiss", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    OutlinedButton(onClick = { showDismissDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(7.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                        Icon(Icons.Default.Delete, null, Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.size(2.dp))
+                        Text("Dismiss", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
