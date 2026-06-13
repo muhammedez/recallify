@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -42,12 +43,19 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     val historyReminders: StateFlow<List<MissedCallReminder>>
     val activeReminderCount: StateFlow<Int>
     val settings: StateFlow<ReminderSettings>
+    val filteredHistoryReminders: StateFlow<List<MissedCallReminder>>
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private val _workerStatus = MutableStateFlow("Loading...")
     val workerStatus: StateFlow<String> = _workerStatus.asStateFlow()
+
+    private val _historyFilter = MutableStateFlow<ReminderStatus?>(null)
+    val historyFilter: StateFlow<ReminderStatus?> = _historyFilter.asStateFlow()
+
+    private val _detailReminder = MutableStateFlow<MissedCallReminder?>(null)
+    val detailReminder: StateFlow<MissedCallReminder?> = _detailReminder.asStateFlow()
 
     sealed class UiEvent {
         data class ScanResult(val newCount: Int) : UiEvent()
@@ -73,6 +81,11 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
         settings = settingsRepository.settings
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReminderSettings())
+
+        filteredHistoryReminders = combine(historyReminders, _historyFilter) { reminders, filter ->
+            if (filter == null) reminders
+            else reminders.filter { it.status == filter }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         loadWorkerStatus()
     }
@@ -214,6 +227,18 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.deleteByCallLogId(callLogId)
             notificationManager.cancelNotification(callLogId)
+        }
+    }
+
+    fun setHistoryFilter(status: ReminderStatus?) {
+        _historyFilter.value = status
+    }
+
+    fun loadReminderByCallLogId(callLogId: Long) {
+        viewModelScope.launch {
+            _detailReminder.value = activeReminders.value.find { it.callLogId == callLogId }
+                ?: historyReminders.value.find { it.callLogId == callLogId }
+                ?: repository.getByCallLogId(callLogId)
         }
     }
 }

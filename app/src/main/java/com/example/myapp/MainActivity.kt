@@ -10,24 +10,47 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.myapp.notifications.ReminderNotificationManager
-import com.example.myapp.ui.HomeScreen
+import com.example.myapp.ui.HistoryScreen
 import com.example.myapp.ui.PermissionScreen
 import com.example.myapp.ui.PrivacyScreen
+import com.example.myapp.ui.ReminderDetailScreen
 import com.example.myapp.ui.ReminderViewModel
+import com.example.myapp.ui.RemindersScreen
 import com.example.myapp.ui.SettingsScreen
 import com.example.myapp.worker.MissedCallReminderWorker
 import java.util.concurrent.TimeUnit
@@ -87,9 +110,8 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
+            val navController = rememberNavController()
             val viewModel: ReminderViewModel = viewModel()
-            var currentScreen by remember { mutableStateOf(Screen.Home) }
-            var homeTabIndex by remember { mutableIntStateOf(if (openActiveTab) 0 else 0) }
 
             LaunchedEffect(allPermissionsGranted) {
                 if (allPermissionsGranted) {
@@ -112,22 +134,98 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             } else {
-                when (currentScreen) {
-                    Screen.Home -> HomeScreen(
-                        viewModel = viewModel,
-                        onNavigateToSettings = { currentScreen = Screen.Settings },
-                        initialTabIndex = homeTabIndex
-                    )
-                    Screen.Settings -> SettingsScreen(
-                        onBack = { currentScreen = Screen.Home },
-                        viewModel = viewModel,
-                        callLogGranted = callLogGranted,
-                        notificationsGranted = notificationsGranted,
-                        onNavigateToPrivacy = { currentScreen = Screen.Privacy }
-                    )
-                    Screen.Privacy -> PrivacyScreen(
-                        onBack = { currentScreen = Screen.Settings }
-                    )
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+
+                val topLevelRoutes = listOf("reminders", "history", "settings")
+                val showBottomBar = currentRoute in topLevelRoutes
+
+                if (openActiveTab) {
+                    LaunchedEffect(Unit) {
+                        navController.navigate("reminders") {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+
+                Scaffold(
+                    bottomBar = {
+                        if (showBottomBar) {
+                            NavigationBar {
+                                topLevelRoutes.forEach { route ->
+                                    val item = bottomNavItems.find { it.route == route }!!
+                                    val selected = currentRoute == route
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = {
+                                            navController.navigate(route) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                contentDescription = item.label
+                                            )
+                                        },
+                                        label = { Text(item.label) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                ) { innerPadding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = "reminders",
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        composable("reminders") {
+                            RemindersScreen(
+                                viewModel = viewModel,
+                                onNavigateToDetail = { callLogId ->
+                                    navController.navigate("reminder_detail/$callLogId")
+                                }
+                            )
+                        }
+                        composable("history") {
+                            HistoryScreen(viewModel = viewModel)
+                        }
+                        composable("settings") {
+                            SettingsScreen(
+                                viewModel = viewModel,
+                                onNavigateToPrivacy = {
+                                    navController.navigate("privacy")
+                                },
+                                callLogGranted = callLogGranted,
+                                notificationsGranted = notificationsGranted
+                            )
+                        }
+                        composable(
+                            route = "reminder_detail/{callLogId}",
+                            arguments = listOf(
+                                navArgument("callLogId") { type = NavType.LongType }
+                            )
+                        ) { backStackEntry ->
+                            val callLogId = backStackEntry.arguments?.getLong("callLogId") ?: 0L
+                            ReminderDetailScreen(
+                                callLogId = callLogId,
+                                viewModel = viewModel,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("privacy") {
+                            PrivacyScreen(onBack = { navController.popBackStack() })
+                        }
+                    }
                 }
             }
         }
@@ -177,6 +275,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen {
-    Home, Settings, Privacy
-}
+private data class BottomNavItem(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+private val bottomNavItems = listOf(
+    BottomNavItem("reminders", "Reminders", Icons.Filled.Notifications, Icons.Outlined.Notifications),
+    BottomNavItem("history", "History", Icons.Filled.History, Icons.Outlined.History),
+    BottomNavItem("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+)
