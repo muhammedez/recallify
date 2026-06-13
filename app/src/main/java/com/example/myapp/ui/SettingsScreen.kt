@@ -92,7 +92,8 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp, bottom = 16.dp)
         ) {
             SettingsSection(title = "Reminder Settings") {
                 Card(

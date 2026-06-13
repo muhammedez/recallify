@@ -19,7 +19,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -72,11 +71,14 @@ fun HistoryReminderCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(reminder.phoneNumber, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(statusLabel, style = MaterialTheme.typography.labelSmall) },
-                        shape = RoundedCornerShape(5.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(statusLabel, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
 
