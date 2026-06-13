@@ -46,14 +46,14 @@ fun PermissionScreen(
 
         PermissionStatusRow(
             label = "Call log access",
-            description = "Needed to detect missed calls",
+            description = "CallNudge needs call log permission to detect missed calls.\nYour call data stays on your phone.",
             granted = callLogGranted,
             permanentlyDenied = callLogPermanentlyDenied
         )
         Spacer(modifier = Modifier.height(16.dp))
         PermissionStatusRow(
             label = "Notifications",
-            description = "Needed to send reminders",
+            description = "CallNudge needs notification permission to remind you about missed calls.",
             granted = notificationsGranted,
             permanentlyDenied = notificationsPermanentlyDenied
         )
