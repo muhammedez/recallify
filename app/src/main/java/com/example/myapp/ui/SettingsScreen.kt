@@ -41,13 +41,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.data.SettingsManager
+import com.example.myapp.ui.components.DateTimeHelper
 import com.example.myapp.ui.components.PermissionItem
 import com.example.myapp.ui.components.PermissionWarningCard
 import com.example.myapp.ui.components.SettingsSection
 import com.example.myapp.ui.components.StatusCard
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,8 +67,7 @@ fun SettingsScreen(
     var quietStartM by remember { mutableStateOf(settingsManager.quietHoursStartMinutes % 60) }
     var quietEndH by remember { mutableStateOf(settingsManager.quietHoursEndMinutes / 60) }
     var quietEndM by remember { mutableStateOf(settingsManager.quietHoursEndMinutes % 60) }
-
-    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val now = remember { System.currentTimeMillis() }
 
     val intervals = listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour")
     val maxRepeatOptions = listOf(0 to "Never", 3 to "After 3", 5 to "After 5", 10 to "After 10")
@@ -181,8 +178,8 @@ fun SettingsScreen(
                 val lastNotif = settings?.lastNotificationTimeMillis?.takeIf { it > 0 }
                 StatusCard(
                     items = listOfNotNull(
-                        "Last scan" to (lastScan?.let { dateFormat.format(Date(it)) } ?: "Never"),
-                        "Last reminder sent" to (lastNotif?.let { dateFormat.format(Date(it)) } ?: "Never"),
+                        "Last scan" to (lastScan?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
+                        "Last reminder sent" to (lastNotif?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
                         "Active reminders" to "$activeCount",
                         "Worker status" to workerStatus
                     )

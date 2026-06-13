@@ -21,7 +21,8 @@ fun EmptyState(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    action: @Composable (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier.fillMaxSize(),
@@ -48,5 +49,9 @@ fun EmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             textAlign = TextAlign.Center
         )
+        if (action != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            action()
+        }
     }
 }

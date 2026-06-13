@@ -51,6 +51,9 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
     private val _workerStatus = MutableStateFlow("Loading...")
     val workerStatus: StateFlow<String> = _workerStatus.asStateFlow()
 
@@ -120,6 +123,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     fun scanNow() {
         viewModelScope.launch {
+            _isScanning.value = true
             try {
                 val settings = settingsRepository.settings.first()
                 val sinceTime = if (settings.lastScanTimeMillis > 0) {
@@ -157,6 +161,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 _events.emit(UiEvent.Error("Call log permission required"))
             } catch (e: Exception) {
                 _events.emit(UiEvent.Error("Scan failed: ${e.message}"))
+            } finally {
+                _isScanning.value = false
             }
         }
     }
@@ -223,6 +229,12 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     fun clearAll() {
         viewModelScope.launch {
             repository.deleteAll()
+        }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            repository.deleteHistoryOlderThan(System.currentTimeMillis())
         }
     }
 

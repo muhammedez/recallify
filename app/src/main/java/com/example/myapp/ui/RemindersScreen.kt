@@ -1,8 +1,12 @@
 package com.example.myapp.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,19 +14,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -39,14 +48,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.myapp.ui.components.DateTimeHelper
 import com.example.myapp.ui.components.EmptyState
 import com.example.myapp.ui.components.ReminderCard
 import com.example.myapp.ui.components.SnoozeDialog
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,10 +65,13 @@ fun RemindersScreen(
     onNavigateToDetail: (Long) -> Unit
 ) {
     val activeReminders by viewModel.activeReminders.collectAsStateWithLifecycle()
+    val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
     var showSnoozeDialogForId by remember { mutableStateOf<Long?>(null) }
+    var showDismissDialogForId by remember { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val now = remember { System.currentTimeMillis() }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -110,6 +123,18 @@ fun RemindersScreen(
         )
     }
 
+    showDismissDialogForId?.let { callLogId ->
+        val reminder = activeReminders.find { it.callLogId == callLogId }
+        DismissConfirmDialog(
+            contactName = reminder?.contactName ?: reminder?.phoneNumber ?: "",
+            onConfirm = {
+                viewModel.dismissReminder(callLogId)
+                showDismissDialogForId = null
+            },
+            onDismiss = { showDismissDialogForId = null }
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -120,24 +145,6 @@ fun RemindersScreen(
                         style = MaterialTheme.typography.titleMedium
                     )
                 },
-                actions = {
-                    TextButton(
-                        onClick = { viewModel.scanNow() },
-                        modifier = Modifier.padding(end = 4.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text(
-                            "Scan",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
@@ -147,7 +154,7 @@ fun RemindersScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
@@ -163,27 +170,104 @@ fun RemindersScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            SummarySection(
+                activeCount = activeReminders.size,
+                lastScanTime = settings?.lastScanTimeMillis?.takeIf { it > 0 }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ScanButton(
+                isScanning = isScanning,
+                onClick = { viewModel.scanNow() }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             if (activeReminders.isEmpty()) {
                 EmptyState(
-                    title = "No reminders",
-                    subtitle = "Tap Scan or missed calls will appear here",
-                    icon = Icons.Default.NotificationsOff
+                    title = "No active reminders",
+                    subtitle = "Missed calls you need to handle will appear here.",
+                    icon = Icons.Default.Notifications
                 )
             } else {
-                LazyColumn {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
                     items(activeReminders, key = { it.callLogId }) { reminder ->
-                        ReminderCard(
-                            reminder = reminder,
-                            dateFormat = dateFormat,
-                            onMarkDone = { viewModel.markCompleted(it) },
-                            onSnooze = { showSnoozeDialogForId = it },
-                            onCardClick = { onNavigateToDetail(it) }
-                        )
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn() + slideInVertically()
+                        ) {
+                            ReminderCard(
+                                reminder = reminder,
+                                onMarkDone = { viewModel.markCompleted(it) },
+                                onSnooze = { showSnoozeDialogForId = it },
+                                onDismiss = { showDismissDialogForId = it },
+                                onCardClick = { onNavigateToDetail(it) }
+                            )
+                        }
                     }
-                    item { Spacer(modifier = Modifier.height(80.dp)) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SummarySection(
+    activeCount: Int,
+    lastScanTime: Long?
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                "You have $activeCount active reminder${if (activeCount != 1) "s" else ""}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                if (lastScanTime != null) "Last scan: ${DateTimeHelper.formatMissedTime(lastScanTime)}"
+                else "Last scan: Never",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScanButton(
+    isScanning: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isScanning,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(vertical = 12.dp)
+    ) {
+        Icon(
+            Icons.Default.Refresh,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            if (isScanning) "Scanning..." else "Scan missed calls now",
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 
@@ -235,6 +319,34 @@ private fun AddReminderDialog(
                 }
             }) {
                 Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun DismissConfirmDialog(
+    contactName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Dismiss reminder?") },
+        text = {
+            Text("You will stop receiving reminders for this missed call from $contactName.")
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text("Dismiss")
             }
         },
         dismissButton = {
