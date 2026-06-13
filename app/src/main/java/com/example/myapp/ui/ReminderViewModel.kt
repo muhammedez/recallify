@@ -1,0 +1,184 @@
+package com.example.myapp.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.myapp.calllog.MissedCallScanner
+import com.example.myapp.data.AppDatabase
+import com.example.myapp.data.MissedCallReminder
+import com.example.myapp.data.ReminderRepository
+import com.example.myapp.data.ReminderStatus
+import com.example.myapp.notifications.ReminderNotificationManager
+import com.example.myapp.settings.SettingsRepository
+import com.example.myapp.worker.MissedCallReminderWorker
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
+
+class ReminderViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository: ReminderRepository
+    private val notificationManager: ReminderNotificationManager
+    private val settingsRepository: SettingsRepository
+
+    val activeReminders: StateFlow<List<MissedCallReminder>>
+
+    private val _events = MutableSharedFlow<UiEvent>()
+    val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    sealed class UiEvent {
+        data class ScanResult(val newCount: Int) : UiEvent()
+        data class Error(val message: String) : UiEvent()
+    }
+
+    init {
+        val db = AppDatabase.getDatabase(application)
+        repository = ReminderRepository(db.reminderDao())
+        notificationManager = ReminderNotificationManager(application)
+        settingsRepository = SettingsRepository(application)
+
+        activeReminders = repository.getActiveReminders()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+        scanInitialMissedCalls(application)
+    }
+
+    private fun scanInitialMissedCalls(application: Application) {
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first()
+            val sinceTime = if (settings.lastScanTimeMillis > 0) {
+                settings.lastScanTimeMillis
+            } else {
+                System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            }
+
+            val scanner = MissedCallScanner(application)
+            val now = System.currentTimeMillis()
+            val missedCalls = scanner.scanMissedCallsSince(sinceTime)
+
+            for (call in missedCalls) {
+                val existing = repository.getByCallLogId(call.callLogId)
+                if (existing == null) {
+                    val reminder = MissedCallReminder(
+                        callLogId = call.callLogId,
+                        phoneNumber = call.phoneNumber,
+                        contactName = call.contactName,
+                        missedAt = call.missedAt,
+                        status = ReminderStatus.ACTIVE,
+                        nextNotifyAt = now,
+                        createdAt = now
+                    )
+                    repository.insertIfNotExists(reminder)
+                }
+            }
+        }
+    }
+
+    fun scanNow() {
+        viewModelScope.launch {
+            try {
+                val settings = settingsRepository.settings.first()
+                val sinceTime = if (settings.lastScanTimeMillis > 0) {
+                    settings.lastScanTimeMillis
+                } else {
+                    System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+                }
+
+                val scanner = MissedCallScanner(getApplication())
+                val now = System.currentTimeMillis()
+                val missedCalls = scanner.scanMissedCallsSince(sinceTime)
+
+                var newCount = 0
+                for (call in missedCalls) {
+                    val existing = repository.getByCallLogId(call.callLogId)
+                    if (existing == null) {
+                        val reminder = MissedCallReminder(
+                            callLogId = call.callLogId,
+                            phoneNumber = call.phoneNumber,
+                            contactName = call.contactName,
+                            missedAt = call.missedAt,
+                            status = ReminderStatus.ACTIVE,
+                            nextNotifyAt = now,
+                            createdAt = now
+                        )
+                        if (repository.insertIfNotExists(reminder)) {
+                            newCount++
+                        }
+                    }
+                }
+
+                settingsRepository.setLastScanTime(now)
+                _events.emit(UiEvent.ScanResult(newCount))
+            } catch (e: SecurityException) {
+                _events.emit(UiEvent.Error("Call log permission required"))
+            } catch (e: Exception) {
+                _events.emit(UiEvent.Error("Scan failed: ${e.message}"))
+            }
+        }
+    }
+
+    fun markCompleted(callLogId: Long) {
+        viewModelScope.launch {
+            repository.markCompleted(callLogId)
+            notificationManager.cancelNotification(callLogId)
+        }
+    }
+
+    fun dismissReminder(callLogId: Long) {
+        viewModelScope.launch {
+            repository.markDismissed(callLogId)
+            notificationManager.cancelNotification(callLogId)
+        }
+    }
+
+    fun snoozeReminder(callLogId: Long, intervalMinutes: Int = 30) {
+        viewModelScope.launch {
+            repository.snooze(callLogId, intervalMinutes)
+            notificationManager.cancelNotification(callLogId)
+            scheduleOneShotWorker(intervalMinutes)
+        }
+    }
+
+    private fun scheduleOneShotWorker(delayMinutes: Int) {
+        val workRequest = OneTimeWorkRequestBuilder<MissedCallReminderWorker>()
+            .setInitialDelay(delayMinutes.toLong(), TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(getApplication()).enqueue(workRequest)
+    }
+
+    fun addReminder(phoneNumber: String, contactName: String?) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val manualId = -System.nanoTime()
+            val reminder = MissedCallReminder(
+                callLogId = manualId,
+                phoneNumber = phoneNumber,
+                contactName = contactName?.takeIf { it.isNotBlank() },
+                missedAt = now,
+                nextNotifyAt = now
+            )
+            repository.insertIfNotExists(reminder)
+            scheduleOneShotWorker(0)
+        }
+    }
+
+    fun clearAll() {
+        viewModelScope.launch {
+            repository.deleteAll()
+        }
+    }
+
+    fun deleteReminder(callLogId: Long) {
+        viewModelScope.launch {
+            repository.deleteByCallLogId(callLogId)
+            notificationManager.cancelNotification(callLogId)
+        }
+    }
+}
