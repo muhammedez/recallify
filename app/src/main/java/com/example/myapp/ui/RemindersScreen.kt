@@ -172,14 +172,9 @@ fun RemindersScreen(
         ) {
             SummarySection(
                 activeCount = activeReminders.size,
-                lastScanTime = settings?.lastScanTimeMillis?.takeIf { it > 0 }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ScanButton(
+                lastScanTime = settings?.lastScanTimeMillis?.takeIf { it > 0 },
                 isScanning = isScanning,
-                onClick = { viewModel.scanNow() }
+                onScanNow = { viewModel.scanNow() }
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -217,7 +212,9 @@ fun RemindersScreen(
 @Composable
 private fun SummarySection(
     activeCount: Int,
-    lastScanTime: Long?
+    lastScanTime: Long?,
+    isScanning: Boolean,
+    onScanNow: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -227,47 +224,44 @@ private fun SummarySection(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                "You have $activeCount active reminder${if (activeCount != 1) "s" else ""}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                if (lastScanTime != null) "Last scan: ${DateTimeHelper.formatMissedTime(lastScanTime)}"
-                else "Last scan: Never",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    "$activeCount active",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    if (lastScanTime != null) "Last scan: ${DateTimeHelper.formatMissedTime(lastScanTime)}"
+                    else "Last scan: Never",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            OutlinedButton(
+                onClick = onScanNow,
+                enabled = !isScanning,
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    if (isScanning) "Scanning..." else "Scan now",
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun ScanButton(
-    isScanning: Boolean,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        enabled = !isScanning,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(vertical = 12.dp)
-    ) {
-        Icon(
-            Icons.Default.Refresh,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            if (isScanning) "Scanning..." else "Scan missed calls now",
-            style = MaterialTheme.typography.labelLarge
-        )
     }
 }
 
