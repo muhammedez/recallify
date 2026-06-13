@@ -64,6 +64,7 @@ import com.example.myapp.ui.ReminderDetailScreen
 import com.example.myapp.ui.ReminderViewModel
 import com.example.myapp.ui.RemindersScreen
 import com.example.myapp.ui.SettingsScreen
+import com.example.myapp.ui.theme.CallNudgeTheme
 import com.example.myapp.worker.MissedCallReminderWorker
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
@@ -123,6 +124,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
+            CallNudgeTheme {
             val navController = rememberNavController()
             val viewModel: ReminderViewModel = viewModel()
             val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -143,10 +145,7 @@ class MainActivity : ComponentActivity() {
 
             if (showSplash) {
                 SplashScreen()
-                return@setContent
-            }
-
-            if (!allPermissionsGranted) {
+            } else if (!allPermissionsGranted) {
                 PermissionScreen(
                     callLogGranted = callLogGranted,
                     callLogPermanentlyDenied = callLogPermanentlyDenied,
@@ -160,18 +159,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 )
-                return@setContent
-            }
-
-            if (!settings.hasCompletedOnboarding) {
+            } else if (!settings.hasCompletedOnboarding) {
                 OnboardingScreen(
                     onContinue = {
                         viewModel.onboardingCompleted()
                     }
                 )
-                return@setContent
-            }
-
+            } else {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStackEntry?.destination?.route
 
@@ -264,6 +258,8 @@ class MainActivity : ComponentActivity() {
                         PrivacyScreen(onBack = { navController.popBackStack() })
                     }
                 }
+            }
+            }
             }
         }
     }
