@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,8 +44,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -193,8 +196,10 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         if (showBottomBar) {
                             NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 3.dp
+                                modifier = Modifier.height(64.dp),
+                                containerColor = Color.Transparent,
+                                tonalElevation = 0.dp,
+                                windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 8.dp)
                             ) {
                                 bottomNavItems.forEachIndexed { index, navItem ->
                                     val selected = selectedTab == index
@@ -207,10 +212,16 @@ class MainActivity : ComponentActivity() {
                                         icon = {
                                             Icon(
                                                 imageVector = if (selected) navItem.selectedIcon else navItem.unselectedIcon,
-                                                contentDescription = navItem.label
+                                                contentDescription = navItem.label,
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         },
-                                        label = { Text(navItem.label) }
+                                        label = {
+                                            Text(
+                                                navItem.label,
+                                                fontSize = 11.sp
+                                            )
+                                        }
                                     )
                                 }
                             }
