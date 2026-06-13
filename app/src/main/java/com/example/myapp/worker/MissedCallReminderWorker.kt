@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.myapp.calllog.MissedCallScanner
 import com.example.myapp.data.AppDatabase
+import com.example.myapp.data.DismissReason
 import com.example.myapp.data.MissedCallReminder
 import com.example.myapp.data.ReminderRepository
 import com.example.myapp.data.ReminderStatus
@@ -53,7 +54,7 @@ class MissedCallReminderWorker(
         val dueReminders = repository.getRemindersDueForNotification(now)
         for (reminder in dueReminders) {
             if (settings.maxRepeatCount > 0 && reminder.repeatCount >= settings.maxRepeatCount) {
-                repository.markDismissed(reminder.callLogId)
+                repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
                 continue
             }
 
@@ -79,6 +80,11 @@ class MissedCallReminderWorker(
                 repeatCount = reminder.repeatCount + 1
             )
             repository.update(updated)
+        }
+
+        if (settings.historyCleanupDays > 0) {
+            val cutoff = now - (settings.historyCleanupDays * 24 * 60 * 60 * 1000L)
+            repository.deleteHistoryOlderThan(cutoff)
         }
 
         settingsRepository.setLastScanTime(now)

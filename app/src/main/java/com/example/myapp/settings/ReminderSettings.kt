@@ -7,5 +7,6 @@ data class ReminderSettings(
     val maxRepeatCount: Int = 0,
     val quietHoursEnabled: Boolean = false,
     val quietHoursStartMinutes: Int = 22 * 60,
-    val quietHoursEndMinutes: Int = 7 * 60
+    val quietHoursEndMinutes: Int = 7 * 60,
+    val historyCleanupDays: Int = 30
 )

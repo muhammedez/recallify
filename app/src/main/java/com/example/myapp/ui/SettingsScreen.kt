@@ -15,17 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +38,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.data.SettingsManager
+import com.example.myapp.ui.components.PermissionItem
+import com.example.myapp.ui.components.PermissionWarningCard
+import com.example.myapp.ui.components.SettingsSection
+import com.example.myapp.ui.components.StatusCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -49,37 +49,24 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit,
-    viewModel: ReminderViewModel? = null,
+    viewModel: ReminderViewModel,
+    onNavigateToPrivacy: () -> Unit,
     callLogGranted: Boolean = false,
     notificationsGranted: Boolean = false
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
-    val currentInterval = settingsManager.defaultReminderIntervalMinutes
 
-    val settings by viewModel?.settings?.collectAsStateWithLifecycle()
-        ?: remember { mutableStateOf(null) }
-    val activeCount by viewModel?.activeReminderCount?.collectAsStateWithLifecycle()
-        ?: remember { mutableStateOf(0) }
-    val workerStatus by viewModel?.workerStatus?.collectAsStateWithLifecycle()
-        ?: remember { mutableStateOf("N/A") }
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val activeCount by viewModel.activeReminderCount.collectAsStateWithLifecycle()
+    val workerStatus by viewModel.workerStatus.collectAsStateWithLifecycle()
 
     var quietEnabled by remember { mutableStateOf(settingsManager.quietHoursEnabled) }
-    var quietStartH by remember {
-        mutableStateOf(settingsManager.quietHoursStartMinutes / 60)
-    }
-    var quietStartM by remember {
-        mutableStateOf(settingsManager.quietHoursStartMinutes % 60)
-    }
-    var quietEndH by remember {
-        mutableStateOf(settingsManager.quietHoursEndMinutes / 60)
-    }
-    var quietEndM by remember {
-        mutableStateOf(settingsManager.quietHoursEndMinutes % 60)
-    }
+    var quietStartH by remember { mutableStateOf(settingsManager.quietHoursStartMinutes / 60) }
+    var quietStartM by remember { mutableStateOf(settingsManager.quietHoursStartMinutes % 60) }
+    var quietEndH by remember { mutableStateOf(settingsManager.quietHoursEndMinutes / 60) }
+    var quietEndM by remember { mutableStateOf(settingsManager.quietHoursEndMinutes % 60) }
 
-    var showDebug by remember { mutableStateOf(false) }
     val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
 
     val intervals = listOf(
@@ -97,17 +84,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                }
-            )
+            TopAppBar(title = { Text("Settings") })
         }
     ) { padding ->
         Column(
@@ -117,189 +94,249 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            // Reminder Interval
-            Text(
-                text = "Reminder Interval",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "How often to send reminder notifications",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            intervals.forEach { (minutes, label) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { settingsManager.defaultReminderIntervalMinutes = minutes }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = currentInterval == minutes,
-                        onClick = { settingsManager.defaultReminderIntervalMinutes = minutes }
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            // Quiet Hours
-            Text(
-                text = "Quiet Hours",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Skip notifications during quiet hours",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // Reminder Settings
+            SettingsSection(title = "Reminder Settings") {
+                // Interval
                 Text(
-                    text = if (quietEnabled) "Enabled" else "Disabled",
-                    style = MaterialTheme.typography.bodyLarge
+                    text = "Reminder Interval",
+                    style = MaterialTheme.typography.titleSmall
                 )
-                Switch(
-                    checked = quietEnabled,
-                    onCheckedChange = {
-                        quietEnabled = it
-                        settingsManager.quietHoursEnabled = it
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "How often to send reminder notifications",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                val currentInterval = settingsManager.defaultReminderIntervalMinutes
+                intervals.forEach { (minutes, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { settingsManager.defaultReminderIntervalMinutes = minutes }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = currentInterval == minutes,
+                            onClick = { settingsManager.defaultReminderIntervalMinutes = minutes }
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(text = label, style = MaterialTheme.typography.bodyMedium)
                     }
-                )
-            }
-
-            if (quietEnabled) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Start time", style = MaterialTheme.typography.bodyLarge)
-                    TimePickerCompact(
-                        hour = quietStartH,
-                        minute = quietStartM,
-                        onHourChange = {
-                            quietStartH = it
-                            settingsManager.quietHoursStartMinutes = quietStartH * 60 + quietStartM
-                        },
-                        onMinuteChange = {
-                            quietStartM = it
-                            settingsManager.quietHoursStartMinutes = quietStartH * 60 + quietStartM
-                        }
-                    )
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Max Repeat
+                Text(
+                    text = "Max Reminders",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Auto-dismiss after reaching the limit",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                val currentMax = settingsManager.maxRepeatCount
+                maxRepeatOptions.forEach { (count, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { settingsManager.maxRepeatCount = count }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = currentMax == count,
+                            onClick = { settingsManager.maxRepeatCount = count }
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Quiet Hours
+                Text(
+                    text = "Quiet Hours",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Skip notifications during quiet hours",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("End time", style = MaterialTheme.typography.bodyLarge)
-                    TimePickerCompact(
-                        hour = quietEndH,
-                        minute = quietEndM,
-                        onHourChange = {
-                            quietEndH = it
-                            settingsManager.quietHoursEndMinutes = quietEndH * 60 + quietEndM
-                        },
-                        onMinuteChange = {
-                            quietEndM = it
-                            settingsManager.quietHoursEndMinutes = quietEndH * 60 + quietEndM
+                    Text(
+                        text = if (quietEnabled) "Enabled" else "Disabled",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Switch(
+                        checked = quietEnabled,
+                        onCheckedChange = {
+                            quietEnabled = it
+                            settingsManager.quietHoursEnabled = it
                         }
                     )
                 }
+                if (quietEnabled) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Start time", style = MaterialTheme.typography.bodyMedium)
+                        TimePickerCompact(
+                            hour = quietStartH,
+                            minute = quietStartM,
+                            onHourChange = {
+                                quietStartH = it
+                                settingsManager.quietHoursStartMinutes = quietStartH * 60 + quietStartM
+                            },
+                            onMinuteChange = {
+                                quietStartM = it
+                                settingsManager.quietHoursStartMinutes = quietStartH * 60 + quietStartM
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("End time", style = MaterialTheme.typography.bodyMedium)
+                        TimePickerCompact(
+                            hour = quietEndH,
+                            minute = quietEndM,
+                            onHourChange = {
+                                quietEndH = it
+                                settingsManager.quietHoursEndMinutes = quietEndH * 60 + quietEndM
+                            },
+                            onMinuteChange = {
+                                quietEndM = it
+                                settingsManager.quietHoursEndMinutes = quietEndH * 60 + quietEndM
+                            }
+                        )
+                    }
+                }
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Max Repeat Count
+            // History Cleanup
             Text(
-                text = "Max Reminders",
-                style = MaterialTheme.typography.titleMedium
+                text = "History Cleanup",
+                style = MaterialTheme.typography.titleSmall
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Auto-dismiss after reaching the limit",
+                text = "Auto-delete completed/dismissed reminders older than",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
-            val currentMax = settingsManager.maxRepeatCount
-            maxRepeatOptions.forEach { (count, label) ->
+            val cleanupDays = settingsManager.historyCleanupDays
+            listOf(
+                0 to "Never",
+                7 to "7 days",
+                30 to "30 days",
+                90 to "90 days"
+            ).forEach { (days, label) ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { settingsManager.maxRepeatCount = count }
-                        .padding(vertical = 10.dp),
+                        .clickable { settingsManager.historyCleanupDays = days }
+                        .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(
-                        selected = currentMax == count,
-                        onClick = { settingsManager.maxRepeatCount = count }
+                    androidx.compose.material3.RadioButton(
+                        selected = cleanupDays == days,
+                        onClick = { settingsManager.historyCleanupDays = days }
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Text(text = label, style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Debug Section
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showDebug = !showDebug },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Status / Debug",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Icon(
-                    imageVector = if (showDebug)
-                        Icons.Default.KeyboardArrowUp
-                    else
-                        Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (showDebug) "Collapse" else "Expand"
+            // Permissions
+            SettingsSection(title = "Permissions") {
+                PermissionWarningCard(
+                    permissions = listOf(
+                        PermissionItem(
+                            label = "Call log access",
+                            granted = callLogGranted
+                        ),
+                        PermissionItem(
+                            label = "Notifications",
+                            granted = notificationsGranted
+                        )
+                    )
                 )
             }
 
-            AnimatedVisibility(visible = showDebug) {
-                Column(modifier = Modifier.padding(top = 8.dp)) {
-                    val lastScan = settings?.lastScanTimeMillis?.takeIf { it > 0 }
-                    val lastNotif = settings?.lastNotificationTimeMillis?.takeIf { it > 0 }
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(24.dp))
 
-                    DebugRow("Last scan", lastScan?.let { dateFormat.format(Date(it)) } ?: "Never")
-                    DebugRow("Last reminder sent", lastNotif?.let { dateFormat.format(Date(it)) } ?: "Never")
-                    DebugRow("Active reminders", "$activeCount")
-                    DebugRow(
-                        "Call log permission",
-                        if (callLogGranted) "Granted" else "Not granted"
+            // Status
+            SettingsSection(title = "Status") {
+                val lastScan = settings?.lastScanTimeMillis?.takeIf { it > 0 }
+                val lastNotif = settings?.lastNotificationTimeMillis?.takeIf { it > 0 }
+
+                StatusCard(
+                    items = listOfNotNull(
+                        "Last scan" to (lastScan?.let { dateFormat.format(Date(it)) } ?: "Never"),
+                        "Last reminder sent" to (lastNotif?.let { dateFormat.format(Date(it)) } ?: "Never"),
+                        "Active reminders" to "$activeCount",
+                        "Worker status" to workerStatus
                     )
-                    DebugRow(
-                        "Notifications permission",
-                        if (notificationsGranted) "Granted" else "Not granted"
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Privacy
+            SettingsSection(title = "Privacy") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToPrivacy() }
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Privacy & About",
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                    DebugRow("Worker status", workerStatus)
+                    Text(
+                        text = "→",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -334,26 +371,6 @@ private fun TimePickerCompact(
             modifier = Modifier.width(64.dp),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-        )
-    }
-}
-
-@Composable
-private fun DebugRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall
         )
     }
 }

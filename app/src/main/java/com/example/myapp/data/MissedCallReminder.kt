@@ -16,9 +16,16 @@ data class MissedCallReminder(
     val nextNotifyAt: Long,
     val repeatCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
-    val completedAt: Long? = null
+    val completedAt: Long? = null,
+    val dismissedAt: Long? = null,
+    val dismissReason: String? = null
 )
 
 enum class ReminderStatus {
     ACTIVE, COMPLETED, DISMISSED
+}
+
+object DismissReason {
+    const val MAX_REPEAT_REACHED = "MAX_REPEAT_REACHED"
+    const val USER_DISMISSED = "USER_DISMISSED"
 }
