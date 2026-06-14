@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,9 +42,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.data.ReminderStatus
@@ -57,6 +60,7 @@ fun HistoryScreen(
     viewModel: ReminderViewModel
 ) {
     val historyReminders by viewModel.filteredHistoryReminders.collectAsStateWithLifecycle()
+    val allHistoryReminders by viewModel.historyReminders.collectAsStateWithLifecycle()
     val currentFilter by viewModel.historyFilter.collectAsStateWithLifecycle()
     val currentQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     var showClearDialog by remember { mutableStateOf(false) }
@@ -187,12 +191,22 @@ fun HistoryScreen(
                 }
             }
 
-            if (historyReminders.isEmpty()) {
-                EmptyState(
-                    title = "No history yet",
-                    subtitle = "Completed and dismissed reminders will appear here.",
-                    icon = Icons.Default.History
-                )
+            if (allHistoryReminders.isEmpty()) {
+                EmptyHistoryState()
+            } else if (historyReminders.isEmpty() && currentQuery.isNotBlank()) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "No results for \"$currentQuery\"",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    )
+                }
+            } else if (historyReminders.isEmpty() && currentQuery.isBlank()) {
+                EmptyHistoryState()
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(bottom = 88.dp)
@@ -204,5 +218,36 @@ fun HistoryScreen(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun EmptyHistoryState() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.History,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "No history yet",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Completed and dismissed reminders will appear here",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+            textAlign = TextAlign.Center
+        )
     }
 }

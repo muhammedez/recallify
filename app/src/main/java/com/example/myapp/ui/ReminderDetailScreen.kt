@@ -305,7 +305,7 @@ fun ReminderDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
-                    onClick = { viewModel.markCompleted(r.callLogId); onBack() },
+                    onClick = { viewModel.markCompleted(r.callLogId) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
@@ -371,13 +371,13 @@ fun ReminderDetailScreen(
                                     Icons.Default.Schedule,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    "Notified at ${DateTimeHelper.formatMissedTime(entry.notifiedAt, now)}",
+                                    DateTimeHelper.formatNotificationTime(entry.notifiedAt, now),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                 )
                             }
                         }
