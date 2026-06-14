@@ -147,7 +147,8 @@ fun RemindersScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
-                )
+                ),
+                windowInsets = WindowInsets(top = 4.dp)
             )
         },
         floatingActionButton = {
