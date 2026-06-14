@@ -7,6 +7,7 @@ import com.example.myapp.calllog.MissedCallScanner
 import com.example.myapp.data.AppDatabase
 import com.example.myapp.data.DismissReason
 import com.example.myapp.data.MissedCallReminder
+import com.example.myapp.data.ReminderLogic
 import com.example.myapp.data.ReminderRepository
 import com.example.myapp.data.ReminderStatus
 import com.example.myapp.notifications.ReminderNotificationManager
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -51,6 +53,9 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
     private val _workerStatus = MutableStateFlow("Loading...")
     val workerStatus: StateFlow<String> = _workerStatus.asStateFlow()
 
@@ -59,6 +64,9 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     private val _detailReminder = MutableStateFlow<MissedCallReminder?>(null)
     val detailReminder: StateFlow<MissedCallReminder?> = _detailReminder.asStateFlow()
+
+    private val _notificationWarning = MutableStateFlow<String?>(null)
+    val notificationWarning: StateFlow<String?> = _notificationWarning.asStateFlow()
 
     sealed class UiEvent {
         data class ScanResult(val newCount: Int) : UiEvent()
@@ -118,8 +126,10 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun scanNow() {
+    fun scanNow(silent: Boolean = false) {
+        if (_isScanning.value) return
         viewModelScope.launch {
+            _isScanning.value = true
             try {
                 val settings = settingsRepository.settings.first()
                 val sinceTime = if (settings.lastScanTimeMillis > 0) {
@@ -152,12 +162,54 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 settingsRepository.setLastScanTime(now)
-                _events.emit(UiEvent.ScanResult(newCount))
+                sendNotificationsForDueReminders()
+                if (!silent) {
+                    _events.emit(UiEvent.ScanResult(newCount))
+                }
             } catch (e: SecurityException) {
                 _events.emit(UiEvent.Error("Call log permission required"))
             } catch (e: Exception) {
                 _events.emit(UiEvent.Error("Scan failed: ${e.message}"))
+            } finally {
+                _isScanning.value = false
             }
+        }
+    }
+
+    private suspend fun sendNotificationsForDueReminders() {
+        if (!notificationManager.hasNotificationPermission()) return
+        val now = System.currentTimeMillis()
+        val currentSettings = settingsRepository.settings.first()
+
+        val dueReminders = repository.getRemindersDueForNotification(now)
+        var sentCount = 0
+        for (reminder in dueReminders) {
+            if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, currentSettings.maxRepeatCount)) {
+                repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
+                continue
+            }
+
+            if (currentSettings.quietHoursEnabled) {
+                val cal = Calendar.getInstance()
+                val currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+                if (ReminderLogic.isInQuietHours(currentMinutes, currentSettings.quietHoursStartMinutes, currentSettings.quietHoursEndMinutes)) {
+                    continue
+                }
+            }
+
+            notificationManager.showReminderNotification(reminder, currentSettings)
+
+            val updated = reminder.copy(
+                lastNotifiedAt = now,
+                nextNotifyAt = now + (reminder.reminderIntervalMinutes * 60_000L),
+                repeatCount = reminder.repeatCount + 1
+            )
+            repository.update(updated)
+            sentCount++
+        }
+
+        if (sentCount > 0) {
+            settingsRepository.setLastNotificationTime(now)
         }
     }
 
@@ -226,6 +278,12 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun clearHistory() {
+        viewModelScope.launch {
+            repository.deleteHistoryOlderThan(System.currentTimeMillis())
+        }
+    }
+
     fun deleteReminder(callLogId: Long) {
         viewModelScope.launch {
             repository.deleteByCallLogId(callLogId)
@@ -277,6 +335,11 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     fun sendTestNotification() {
         viewModelScope.launch {
             try {
+                if (!notificationManager.hasNotificationPermission()) {
+                    _events.emit(UiEvent.Error("Notification permission required"))
+                    return@launch
+                }
+                val currentSettings = settingsRepository.settings.first()
                 val testReminder = MissedCallReminder(
                     callLogId = -1,
                     phoneNumber = "555-0123",
@@ -285,7 +348,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                     status = ReminderStatus.ACTIVE,
                     nextNotifyAt = System.currentTimeMillis()
                 )
-                notificationManager.showReminderNotification(testReminder)
+                notificationManager.showReminderNotification(testReminder, currentSettings)
             } catch (_: Exception) {
                 _events.emit(UiEvent.Error("Failed to send test notification"))
             }
@@ -304,6 +367,20 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun runReminderCheckNow() {
+        viewModelScope.launch {
+            try {
+                if (!notificationManager.hasNotificationPermission()) {
+                    _events.emit(UiEvent.Error("Notification permission required"))
+                    return@launch
+                }
+                sendNotificationsForDueReminders()
+            } catch (_: Exception) {
+                _events.emit(UiEvent.Error("Failed to run reminder check"))
+            }
+        }
+    }
+
     fun resetOnboarding() {
         viewModelScope.launch {
             try {
@@ -316,6 +393,22 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             try {
                 settingsRepository.setOnboardingCompleted(true)
+            } catch (_: Exception) { }
+        }
+    }
+
+    fun setSoundEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setSoundEnabled(enabled)
+            } catch (_: Exception) { }
+        }
+    }
+
+    fun setVibrationEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setVibrationEnabled(enabled)
             } catch (_: Exception) { }
         }
     }

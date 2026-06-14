@@ -9,11 +9,13 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +35,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,8 +45,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,8 +72,13 @@ import com.example.myapp.ui.ReminderDetailScreen
 import com.example.myapp.ui.ReminderViewModel
 import com.example.myapp.ui.RemindersScreen
 import com.example.myapp.ui.SettingsScreen
+import com.example.myapp.calllog.CallLogObserver
 import com.example.myapp.ui.theme.CallNudgeTheme
 import com.example.myapp.worker.MissedCallReminderWorker
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
@@ -115,6 +125,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         notificationManager.createNotificationChannel()
         scheduleWorkManager()
         updatePermissionState()
@@ -146,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(allPermissionsGranted) {
                 if (allPermissionsGranted) {
-                    viewModel.scanNow()
+                    viewModel.scanNow(silent = true)
                     viewModel.performHealthCheck()
                 }
             }
@@ -160,6 +171,35 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(pagerState.currentPage) {
                 selectedTab = pagerState.currentPage
+            }
+
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            val context = LocalContext.current
+
+            DisposableEffect(lifecycle) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME && allPermissionsGranted) {
+                        viewModel.scanNow(silent = true)
+                    }
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
+
+            DisposableEffect(lifecycle, allPermissionsGranted) {
+                if (allPermissionsGranted) {
+                    val callLogObserver = CallLogObserver(
+                        context = context,
+                        scope = scope,
+                        onCallLogChanged = {
+                            viewModel.scanNow(silent = true)
+                        }
+                    )
+                    callLogObserver.register()
+                    onDispose { callLogObserver.unregister() }
+                } else {
+                    onDispose { }
+                }
             }
 
             if (showSplash) {
@@ -190,9 +230,13 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         if (showBottomBar) {
-                            NavigationBar {
-                                bottomNavItems.forEachIndexed { index, item ->
-                                    val item = bottomNavItems[index]
+                            NavigationBar(
+                                modifier = Modifier.height(64.dp),
+                                containerColor = Color.Transparent,
+                                tonalElevation = 0.dp,
+                                windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 8.dp)
+                            ) {
+                                bottomNavItems.forEachIndexed { index, navItem ->
                                     val selected = selectedTab == index
                                     NavigationBarItem(
                                         selected = selected,
@@ -202,11 +246,17 @@ class MainActivity : ComponentActivity() {
                                         },
                                         icon = {
                                             Icon(
-                                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                                contentDescription = item.label
+                                                imageVector = if (selected) navItem.selectedIcon else navItem.unselectedIcon,
+                                                contentDescription = navItem.label,
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         },
-                                        label = { Text(item.label) }
+                                        label = {
+                                            Text(
+                                                navItem.label,
+                                                fontSize = 11.sp
+                                            )
+                                        }
                                     )
                                 }
                             }
@@ -311,21 +361,21 @@ private fun SplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                imageVector = Icons.Filled.Notifications,
+                imageVector = Icons.Outlined.Notifications,
                 contentDescription = null,
-                modifier = Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = "CallNudge",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
     }

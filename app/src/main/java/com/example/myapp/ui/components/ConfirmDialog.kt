@@ -2,6 +2,8 @@ package com.example.myapp.ui.components
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -11,6 +13,7 @@ fun ConfirmDialog(
     title: String,
     message: String,
     confirmLabel: String = "Confirm",
+    confirmButtonColors: ButtonColors = ButtonDefaults.buttonColors(),
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -19,7 +22,7 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = {
-            Button(onClick = onConfirm) {
+            Button(onClick = onConfirm, colors = confirmButtonColors) {
                 Text(confirmLabel)
             }
         },

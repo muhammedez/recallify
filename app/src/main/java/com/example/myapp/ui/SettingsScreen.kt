@@ -1,5 +1,8 @@
 package com.example.myapp.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,13 +44,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.data.SettingsManager
+import com.example.myapp.ui.components.DateTimeHelper
 import com.example.myapp.ui.components.PermissionItem
 import com.example.myapp.ui.components.PermissionWarningCard
 import com.example.myapp.ui.components.SettingsSection
 import com.example.myapp.ui.components.StatusCard
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,18 +64,32 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val activeCount by viewModel.activeReminderCount.collectAsStateWithLifecycle()
     val workerStatus by viewModel.workerStatus.collectAsStateWithLifecycle()
+    val notificationWarning by viewModel.notificationWarning.collectAsStateWithLifecycle()
 
     var quietEnabled by remember { mutableStateOf(settingsManager.quietHoursEnabled) }
     var quietStartH by remember { mutableStateOf(settingsManager.quietHoursStartMinutes / 60) }
     var quietStartM by remember { mutableStateOf(settingsManager.quietHoursStartMinutes % 60) }
     var quietEndH by remember { mutableStateOf(settingsManager.quietHoursEndMinutes / 60) }
     var quietEndM by remember { mutableStateOf(settingsManager.quietHoursEndMinutes % 60) }
-
-    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val now = remember { System.currentTimeMillis() }
 
     val intervals = listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour")
     val maxRepeatOptions = listOf(0 to "Never", 3 to "After 3", 5 to "After 5", 10 to "After 10")
     val cleanupOptions = listOf(0 to "Never", 7 to "7 days", 30 to "30 days", 90 to "90 days")
+
+    val openBatterySettings: () -> Unit = {
+        try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                context.startActivity(intent)
+            } catch (_: Exception) { }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -92,7 +107,8 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp, bottom = 16.dp)
         ) {
             SettingsSection(title = "Reminder Settings") {
                 Card(
@@ -164,6 +180,69 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            SettingsSection(title = "Notification Behavior") {
+                val s = settings
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Sound", style = MaterialTheme.typography.bodyMedium)
+                            Switch(
+                                checked = s?.soundEnabled ?: true,
+                                onCheckedChange = { viewModel.setSoundEnabled(it) }
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Vibration", style = MaterialTheme.typography.bodyMedium)
+                            Switch(
+                                checked = s?.vibrationEnabled ?: true,
+                                onCheckedChange = { viewModel.setVibrationEnabled(it) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            SettingsSection(title = "Reminder Reliability") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            "If reminders are delayed, disable battery optimization for CallNudge in Android settings.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = openBatterySettings,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Open battery settings")
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             SettingsSection(title = "Permissions") {
                 PermissionWarningCard(
                     permissions = listOf(
@@ -171,6 +250,14 @@ fun SettingsScreen(
                         PermissionItem("Notifications", notificationsGranted)
                     )
                 )
+                notificationWarning?.let { warning ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        warning,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -178,12 +265,15 @@ fun SettingsScreen(
             SettingsSection(title = "Status") {
                 val lastScan = settings?.lastScanTimeMillis?.takeIf { it > 0 }
                 val lastNotif = settings?.lastNotificationTimeMillis?.takeIf { it > 0 }
+                val lastWorkerRun = settings?.lastWorkerRunAt?.takeIf { it > 0 }
                 StatusCard(
                     items = listOfNotNull(
-                        "Last scan" to (lastScan?.let { dateFormat.format(Date(it)) } ?: "Never"),
-                        "Last reminder sent" to (lastNotif?.let { dateFormat.format(Date(it)) } ?: "Never"),
-                        "Active reminders" to "$activeCount",
-                        "Worker status" to workerStatus
+                        "Background reminders" to (if (workerStatus == "Running" || workerStatus == "Enqueued") "Active" else workerStatus),
+                        "Last worker run" to (lastWorkerRun?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
+                        "Next reminder check" to "System scheduled",
+                        "Last scan" to (lastScan?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
+                        "Last reminder sent" to (lastNotif?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
+                        "Active reminders" to "$activeCount"
                     )
                 )
             }
@@ -209,7 +299,10 @@ fun SettingsScreen(
                         OutlinedButton(onClick = { viewModel.sendTestNotification() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Test Notification") }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { viewModel.runReminderCheckNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Reminder Check") }
                         OutlinedButton(onClick = { viewModel.runWorkerNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Worker Now") }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { viewModel.resetOnboarding() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Reset Onboarding") }
                     }
                 }

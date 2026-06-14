@@ -1,6 +1,7 @@
 package com.example.myapp.worker
 
 import android.content.Context
+import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.myapp.calllog.MissedCallScanner
@@ -21,6 +22,7 @@ class MissedCallReminderWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        Log.d("CallNudge", "Worker started")
         val db = AppDatabase.getDatabase(applicationContext)
         val repository = ReminderRepository(db.reminderDao())
         val scanner = MissedCallScanner(applicationContext)
@@ -29,6 +31,7 @@ class MissedCallReminderWorker(
 
         val now = System.currentTimeMillis()
         val settings = settingsRepository.settings.first()
+
         val sinceTime = if (settings.lastScanTimeMillis > 0) {
             settings.lastScanTimeMillis
         } else {
@@ -36,6 +39,7 @@ class MissedCallReminderWorker(
         }
 
         val missedCalls = scanner.scanMissedCallsSince(sinceTime)
+        var newReminders = 0
         for (call in missedCalls) {
             val existing = repository.getByCallLogId(call.callLogId)
             if (existing == null) {
@@ -48,14 +52,26 @@ class MissedCallReminderWorker(
                     nextNotifyAt = now,
                     createdAt = now
                 )
-                repository.insertIfNotExists(reminder)
+                if (repository.insertIfNotExists(reminder)) {
+                    newReminders++
+                }
             }
+        }
+        if (newReminders > 0) {
+            Log.d("CallNudge", "New reminders inserted: $newReminders")
+        }
+
+        val repaired = repository.repairActiveReminders(settings.defaultReminderIntervalMinutes)
+        if (repaired > 0) {
+            Log.d("CallNudge", "Repaired reminders: $repaired")
         }
 
         val dueReminders = repository.getRemindersDueForNotification(now)
+        var notificationsSent = 0
         for (reminder in dueReminders) {
             if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, settings.maxRepeatCount)) {
                 repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
+                Log.d("CallNudge", "Reminder dismissed: max repeat reached")
                 continue
             }
 
@@ -64,11 +80,13 @@ class MissedCallReminderWorker(
                 calendar.timeInMillis = now
                 val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
                 if (ReminderLogic.isInQuietHours(currentMinutes, settings.quietHoursStartMinutes, settings.quietHoursEndMinutes)) {
+                    Log.d("CallNudge", "Notification skipped: quiet hours active")
                     continue
                 }
             }
 
-            notificationManager.showReminderNotification(reminder)
+            notificationManager.showReminderNotification(reminder, settings)
+            notificationsSent++
 
             val updated = reminder.copy(
                 lastNotifiedAt = now,
@@ -77,6 +95,9 @@ class MissedCallReminderWorker(
             )
             repository.update(updated)
         }
+        if (notificationsSent > 0) {
+            Log.d("CallNudge", "Notifications sent: $notificationsSent")
+        }
 
         if (settings.historyCleanupDays > 0) {
             val cutoff = now - (settings.historyCleanupDays * 24 * 60 * 60 * 1000L)
@@ -84,10 +105,12 @@ class MissedCallReminderWorker(
         }
 
         settingsRepository.setLastScanTime(now)
-        if (dueReminders.isNotEmpty()) {
+        settingsRepository.setLastWorkerRunAt(now)
+        if (notificationsSent > 0) {
             settingsRepository.setLastNotificationTime(now)
         }
 
+        Log.d("CallNudge", "Worker completed")
         return Result.success()
     }
 }

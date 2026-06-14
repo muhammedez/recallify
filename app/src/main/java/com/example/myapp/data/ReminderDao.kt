@@ -22,6 +22,9 @@ interface ReminderDao {
     @Query("SELECT * FROM missed_call_reminders WHERE status = 'ACTIVE' AND nextNotifyAt <= :now")
     suspend fun getRemindersDueForNotification(now: Long): List<MissedCallReminder>
 
+    @Query("SELECT * FROM missed_call_reminders WHERE status = 'ACTIVE'")
+    suspend fun getAllActiveReminders(): List<MissedCallReminder>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(reminder: MissedCallReminder)
 

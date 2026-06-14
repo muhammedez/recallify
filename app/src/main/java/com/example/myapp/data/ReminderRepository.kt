@@ -13,6 +13,9 @@ class ReminderRepository(private val dao: ReminderDao) {
     suspend fun getRemindersDueForNotification(now: Long): List<MissedCallReminder> =
         dao.getRemindersDueForNotification(now)
 
+    suspend fun getAllActiveReminders(): List<MissedCallReminder> =
+        dao.getAllActiveReminders()
+
     suspend fun insertIfNotExists(reminder: MissedCallReminder): Boolean {
         val existing = dao.getByCallLogId(reminder.callLogId)
         if (existing == null) {
@@ -51,4 +54,32 @@ class ReminderRepository(private val dao: ReminderDao) {
     suspend fun deleteAll() = dao.deleteAll()
 
     suspend fun deleteByCallLogId(callLogId: Long) = dao.deleteByCallLogId(callLogId)
+
+    suspend fun repairActiveReminders(defaultIntervalMinutes: Int): Int {
+        var repairedCount = 0
+        val now = System.currentTimeMillis()
+        val active = dao.getAllActiveReminders()
+        for (r in active) {
+            var needsUpdate = false
+            var updated = r
+
+            if (r.repeatCount < 0) {
+                updated = updated.copy(repeatCount = 0)
+                needsUpdate = true
+            }
+            if (r.reminderIntervalMinutes <= 0) {
+                updated = updated.copy(reminderIntervalMinutes = defaultIntervalMinutes)
+                needsUpdate = true
+            }
+            if (r.nextNotifyAt <= 0L) {
+                updated = updated.copy(nextNotifyAt = now)
+                needsUpdate = true
+            }
+            if (needsUpdate) {
+                dao.update(updated)
+                repairedCount++
+            }
+        }
+        return repairedCount
+    }
 }

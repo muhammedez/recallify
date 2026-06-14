@@ -10,32 +10,39 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.myapp.data.ReminderStatus
+import com.example.myapp.ui.components.ConfirmDialog
 import com.example.myapp.ui.components.EmptyState
 import com.example.myapp.ui.components.HistoryReminderCard
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +51,7 @@ fun HistoryScreen(
 ) {
     val historyReminders by viewModel.filteredHistoryReminders.collectAsStateWithLifecycle()
     val currentFilter by viewModel.historyFilter.collectAsStateWithLifecycle()
-    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    var showClearDialog by remember { mutableStateOf(false) }
 
     val filters = listOf<Pair<String, ReminderStatus?>>(
         "All" to null,
@@ -52,11 +59,43 @@ fun HistoryScreen(
         "Dismissed" to ReminderStatus.DISMISSED
     )
 
+    if (showClearDialog) {
+        ConfirmDialog(
+            title = "Clear history?",
+            message = "This will delete completed and dismissed reminders. Active reminders will not be deleted.",
+            confirmLabel = "Clear",
+            confirmButtonColors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            ),
+            onConfirm = {
+                viewModel.clearHistory()
+                showClearDialog = false
+            },
+            onDismiss = { showClearDialog = false }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text("History", style = MaterialTheme.typography.titleMedium)
+                },
+                actions = {
+                    TextButton(
+                        onClick = { showClearDialog = true },
+                        enabled = historyReminders.isNotEmpty(),
+                        modifier = Modifier.padding(end = 4.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.DeleteSweep,
+                            contentDescription = "Clear history",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text("Clear", style = MaterialTheme.typography.labelSmall)
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -74,7 +113,7 @@ fun HistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 filters.forEach { (label, status) ->
@@ -99,17 +138,14 @@ fun HistoryScreen(
 
             if (historyReminders.isEmpty()) {
                 EmptyState(
-                    title = "No history",
-                    subtitle = "Completed or dismissed reminders appear here",
+                    title = "No history yet",
+                    subtitle = "Completed and dismissed reminders will appear here.",
                     icon = Icons.Default.History
                 )
             } else {
                 LazyColumn {
                     items(historyReminders, key = { it.callLogId }) { reminder ->
-                        HistoryReminderCard(
-                            reminder = reminder,
-                            dateFormat = dateFormat
-                        )
+                        HistoryReminderCard(reminder = reminder)
                     }
                 }
             }

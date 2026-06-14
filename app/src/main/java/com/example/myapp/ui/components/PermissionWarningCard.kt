@@ -44,7 +44,7 @@ private fun PermissionStatusRow(item: PermissionItem) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = if (item.granted) Icons.Default.CheckCircle else Icons.Default.Warning,
-            contentDescription = null,
+            contentDescription = if (item.granted) "${item.label} granted" else "${item.label} not granted",
             tint = if (item.granted) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(end = 12.dp)

@@ -1,21 +1,30 @@
 package com.example.myapp.notifications
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.myapp.MainActivity
 import com.example.myapp.data.MissedCallReminder
+import com.example.myapp.data.ReminderLogic
+import com.example.myapp.data.ReminderStatus
 import com.example.myapp.receiver.NotificationActionReceiver
+import com.example.myapp.settings.ReminderSettings
+import java.util.Calendar
 
 class ReminderNotificationManager(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "call_nudge_reminders"
-        const val CHANNEL_NAME = "CallNudge"
+        const val CHANNEL_NAME = "Missed Call Reminders"
+        const val CHANNEL_DESC = "Repeated reminders for missed calls you have not handled."
         const val ACTION_CALL_BACK = "com.example.myapp.ACTION_CALL_BACK"
         const val ACTION_MARK_DONE = "com.example.myapp.ACTION_MARK_DONE"
         const val ACTION_SNOOZE = "com.example.myapp.ACTION_SNOOZE"
@@ -32,7 +41,7 @@ class ReminderNotificationManager(private val context: Context) {
                 CHANNEL_NAME,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "CallNudge missed call reminders"
+                description = CHANNEL_DESC
             }
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -40,7 +49,59 @@ class ReminderNotificationManager(private val context: Context) {
         }
     }
 
-    fun showReminderNotification(reminder: MissedCallReminder) {
+    fun isNotificationChannelCreated(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            return manager.getNotificationChannel(CHANNEL_ID) != null
+        }
+        return true
+    }
+
+    fun hasNotificationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+        return true
+    }
+
+    fun canSendNotification(reminder: MissedCallReminder, settings: ReminderSettings): Boolean {
+        if (reminder.status != ReminderStatus.ACTIVE) {
+            Log.d("CallNudge", "Notification skipped: reminder not active")
+            return false
+        }
+        if (!hasNotificationPermission()) {
+            Log.w("CallNudge", "Notification skipped: permission missing")
+            return false
+        }
+        if (!isNotificationChannelCreated()) {
+            Log.w("CallNudge", "Notification skipped: channel not created")
+            return false
+        }
+        if (settings.quietHoursEnabled) {
+            val calendar = Calendar.getInstance()
+            val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+            if (ReminderLogic.isInQuietHours(currentMinutes, settings.quietHoursStartMinutes, settings.quietHoursEndMinutes)) {
+                Log.d("CallNudge", "Notification skipped: quiet hours active")
+                return false
+            }
+        }
+        if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, settings.maxRepeatCount)) {
+            Log.d("CallNudge", "Notification skipped: max repeat reached")
+            return false
+        }
+        if (reminder.nextNotifyAt > System.currentTimeMillis()) {
+            Log.d("CallNudge", "Notification skipped: not due yet")
+            return false
+        }
+        return true
+    }
+
+    fun showReminderNotification(reminder: MissedCallReminder, settings: ReminderSettings = ReminderSettings()) {
+        if (!canSendNotification(reminder, settings)) return
+
         val notificationId = reminder.callLogId.toInt()
         val displayName = reminder.contactName ?: reminder.phoneNumber
 
@@ -84,7 +145,7 @@ class ReminderNotificationManager(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("CallNudge")
             .setContentText("Missed call from $displayName")
@@ -99,11 +160,28 @@ class ReminderNotificationManager(private val context: Context) {
             .addAction(0, "Call Back", callBackPendingIntent)
             .addAction(0, "Mark Done", markDonePendingIntent)
             .addAction(0, "Snooze", snoozePendingIntent)
-            .build()
 
-        val manager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(notificationId, notification)
+        if (!settings.soundEnabled) {
+            builder.setSilent(true)
+        }
+        if (settings.vibrationEnabled) {
+            builder.setDefaults(NotificationCompat.DEFAULT_VIBRATE)
+        } else {
+            builder.setVibrate(longArrayOf(0))
+        }
+
+        val notification = builder.build()
+
+        try {
+            val manager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(notificationId, notification)
+            Log.d("CallNudge", "Notification sent: reminder #${reminder.repeatCount + 1}")
+        } catch (e: SecurityException) {
+            Log.w("CallNudge", "Notification failed: permission denied")
+        } catch (e: Exception) {
+            Log.w("CallNudge", "Notification failed: ${e.message}")
+        }
     }
 
     fun cancelNotification(callLogId: Long) {
