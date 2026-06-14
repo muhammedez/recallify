@@ -130,24 +130,9 @@ fun ReminderCard(
                         )
                     }
                     Text(
-                        "${reminder.repeatCount} alert${if (reminder.repeatCount != 1) "s" else ""}",
+                        "${reminder.repeatCount} reminder${if (reminder.repeatCount != 1) "s" else ""} sent",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Alarm,
-                        contentDescription = "Next reminder",
-                        modifier = Modifier.size(13.dp),
-                        tint = urgency.borderColor()
-                    )
-                    Text(
-                        "Next: $nextTimeStr",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = urgency.borderColor(),
-                        modifier = Modifier.padding(start = 4.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))

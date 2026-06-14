@@ -56,6 +56,16 @@ object DateTimeHelper {
         return "$prefix at ${timeFormat.format(Date(timestampMillis))}"
     }
 
+    fun formatNotificationTime(timestampMillis: Long, nowMillis: Long = System.currentTimeMillis()): String {
+        val diff = nowMillis - timestampMillis
+        val timePart = timeFormat.format(Date(timestampMillis))
+        return when {
+            diff < 24 * 60 * 60 * 1000L -> "Reminded at $timePart"
+            diff < 48 * 60 * 60 * 1000L -> "Yesterday at $timePart"
+            else -> SimpleDateFormat("MMM d 'at' h:mm a", Locale.getDefault()).format(Date(timestampMillis))
+        }
+    }
+
     private fun isSameDay(cal1: Calendar, cal2: Calendar): Boolean {
         return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
                 cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)

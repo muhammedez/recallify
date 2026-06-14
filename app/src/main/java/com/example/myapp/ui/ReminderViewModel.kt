@@ -11,6 +11,7 @@ import com.example.myapp.data.ReminderLogic
 import com.example.myapp.data.ReminderRepository
 import com.example.myapp.data.ReminderStatus
 import com.example.myapp.notifications.ReminderNotificationManager
+import com.example.myapp.data.SettingsManager
 import com.example.myapp.settings.SettingsRepository
 import com.example.myapp.worker.MissedCallReminderWorker
 import androidx.work.Constraints
@@ -175,7 +176,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                             missedAt = call.missedAt,
                             status = ReminderStatus.ACTIVE,
                             nextNotifyAt = now,
-                            createdAt = now
+                            createdAt = now,
+                            reminderIntervalMinutes = settings.defaultReminderIntervalMinutes
                         )
                         if (repository.insertIfNotExists(reminder)) {
                             newCount++
@@ -290,12 +292,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val manualId = -System.nanoTime()
+            val settings = settingsRepository.settings.first()
             val reminder = MissedCallReminder(
                 callLogId = manualId,
                 phoneNumber = phoneNumber,
                 contactName = contactName?.takeIf { it.isNotBlank() },
                 missedAt = now,
-                nextNotifyAt = now
+                nextNotifyAt = now,
+                reminderIntervalMinutes = settings.defaultReminderIntervalMinutes
             )
             repository.insertIfNotExists(reminder)
             scheduleOneShotWorker(0)
@@ -436,6 +440,43 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             try {
                 settingsRepository.setOnboardingCompleted(true)
             } catch (_: Exception) { }
+        }
+    }
+
+    fun setReminderInterval(minutes: Int) {
+        SettingsManager(getApplication()).defaultReminderIntervalMinutes = minutes
+        viewModelScope.launch {
+            try { settingsRepository.setDefaultReminderInterval(minutes) } catch (_: Exception) {}
+        }
+    }
+
+    fun setMaxRepeatCount(count: Int) {
+        viewModelScope.launch {
+            try { settingsRepository.setMaxRepeatCount(count) } catch (_: Exception) {}
+        }
+    }
+
+    fun setQuietHoursEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try { settingsRepository.setQuietHoursEnabled(enabled) } catch (_: Exception) {}
+        }
+    }
+
+    fun setQuietHoursStart(minutes: Int) {
+        viewModelScope.launch {
+            try { settingsRepository.setQuietHoursStart(minutes) } catch (_: Exception) {}
+        }
+    }
+
+    fun setQuietHoursEnd(minutes: Int) {
+        viewModelScope.launch {
+            try { settingsRepository.setQuietHoursEnd(minutes) } catch (_: Exception) {}
+        }
+    }
+
+    fun setHistoryCleanupDays(days: Int) {
+        viewModelScope.launch {
+            try { settingsRepository.setHistoryCleanupDays(days) } catch (_: Exception) {}
         }
     }
 
