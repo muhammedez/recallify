@@ -55,7 +55,7 @@ class ReminderRepository(private val dao: ReminderDao) {
     suspend fun snooze(callLogId: Long, intervalMinutes: Int) {
         val reminder = dao.getByCallLogId(callLogId) ?: return
         val newNext = System.currentTimeMillis() + (intervalMinutes * 60_000L)
-        dao.update(reminder.copy(nextNotifyAt = newNext))
+        dao.update(reminder.copy(nextNotifyAt = newNext, reminderIntervalMinutes = intervalMinutes))
     }
 
     suspend fun deleteHistoryOlderThan(cutoffMillis: Long) = dao.deleteHistoryOlderThan(cutoffMillis)
