@@ -3,6 +3,7 @@ package com.example.myapp.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -60,6 +62,7 @@ fun SettingsScreen(
     viewModel: ReminderViewModel,
     onNavigateToPrivacy: () -> Unit,
     callLogGranted: Boolean = false,
+    contactsGranted: Boolean = false,
     notificationsGranted: Boolean = false
 ) {
     val context = LocalContext.current
@@ -75,10 +78,16 @@ fun SettingsScreen(
     var quietStartM by remember { mutableStateOf(settingsManager.quietHoursStartMinutes % 60) }
     var quietEndH by remember { mutableStateOf(settingsManager.quietHoursEndMinutes / 60) }
     var quietEndM by remember { mutableStateOf(settingsManager.quietHoursEndMinutes % 60) }
+    var showTechnicalInfo by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
 
     val intervals = listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour")
-    val maxRepeatOptions = listOf(0 to "Never", 3 to "After 3", 5 to "After 5", 10 to "After 10")
+    val maxRepeatOptions = listOf(
+        0 to ("Never" to "Reminders repeat indefinitely until handled"),
+        3 to ("After 3" to "Gentle limit for casual calls"),
+        5 to ("After 5" to "Recommended for most users"),
+        10 to ("After 10" to "For high-priority contacts only")
+    )
     val cleanupOptions = listOf(0 to "Never", 7 to "7 days", 30 to "30 days", 90 to "90 days")
 
     val openBatterySettings: () -> Unit = {
@@ -134,14 +143,21 @@ fun SettingsScreen(
                         }
                         HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                         Text("Max reminders", fontWeight = FontWeight.Medium)
-                        maxRepeatOptions.forEach { (count, label) ->
+                        maxRepeatOptions.forEach { (count, pair) ->
+                            val (label, description) = pair
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable { settingsManager.maxRepeatCount = count }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(selected = settingsManager.maxRepeatCount == count, onClick = { settingsManager.maxRepeatCount = count })
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(label, style = MaterialTheme.typography.bodyMedium)
+                                Column(modifier = Modifier.padding(start = 8.dp)) {
+                                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                         HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
@@ -251,6 +267,7 @@ fun SettingsScreen(
                 PermissionWarningCard(
                     permissions = listOf(
                         PermissionItem("Call log access", callLogGranted),
+                        PermissionItem("Contacts", contactsGranted),
                         PermissionItem("Notifications", notificationsGranted)
                     )
                 )
@@ -273,13 +290,31 @@ fun SettingsScreen(
                 StatusCard(
                     items = listOfNotNull(
                         "Background reminders" to (if (workerStatus == "Running" || workerStatus == "Enqueued") "Active" else workerStatus),
-                        "Last worker run" to (lastWorkerRun?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
-                        "Next reminder check" to "System scheduled",
                         "Last scan" to (lastScan?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
                         "Last reminder sent" to (lastNotif?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
                         "Active reminders" to "$activeCount"
                     )
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                TextButton(
+                    onClick = { showTechnicalInfo = !showTechnicalInfo }
+                ) {
+                    Text(
+                        if (showTechnicalInfo) "Technical info \u25b4" else "Technical info \u25be",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+
+                AnimatedVisibility(visible = showTechnicalInfo) {
+                    StatusCard(
+                        items = listOfNotNull(
+                            "Last worker run" to (lastWorkerRun?.let { DateTimeHelper.formatMissedTime(it, now) } ?: "Never"),
+                            "Next reminder check" to "System scheduled"
+                        )
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -302,21 +337,21 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             if (com.example.myapp.BuildConfig.DEBUG) {
-            SettingsSection(title = "Debug Tools") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.scanNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Scan Now") }
-                        OutlinedButton(onClick = { viewModel.sendTestNotification() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Test Notification") }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.runReminderCheckNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Reminder Check") }
-                        OutlinedButton(onClick = { viewModel.runWorkerNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Worker Now") }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.resetOnboarding() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Reset Onboarding") }
+                SettingsSection(title = "Debug Tools") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { viewModel.scanNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Scan Now") }
+                            OutlinedButton(onClick = { viewModel.sendTestNotification() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Test Notification") }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { viewModel.runReminderCheckNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Reminder Check") }
+                            OutlinedButton(onClick = { viewModel.runWorkerNow() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Run Worker Now") }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { viewModel.resetOnboarding() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Reset Onboarding") }
+                        }
                     }
                 }
-            }
             }
 
             Spacer(modifier = Modifier.height(40.dp))

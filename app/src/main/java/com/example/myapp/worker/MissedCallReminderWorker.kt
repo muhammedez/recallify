@@ -94,6 +94,13 @@ class MissedCallReminderWorker(
             }
 
             notificationManager.showReminderNotification(reminder, settings)
+            repository.insertNotificationLog(
+                com.example.myapp.data.NotificationLogEntry(
+                    callLogId = reminder.callLogId,
+                    notifiedAt = now,
+                    repeatCount = reminder.repeatCount + 1
+                )
+            )
             notificationsSent++
 
             val updated = reminder.copy(

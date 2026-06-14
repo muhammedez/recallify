@@ -10,6 +10,12 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ReminderDao {
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNotificationLogEntry(entry: NotificationLogEntry)
+
+    @Query("SELECT * FROM notification_log WHERE callLogId = :callLogId ORDER BY notifiedAt DESC")
+    suspend fun getNotificationLogByCallLogId(callLogId: Long): List<NotificationLogEntry>
+
     @Query("SELECT * FROM missed_call_reminders WHERE status = 'ACTIVE' ORDER BY missedAt DESC")
     fun getActiveReminders(): Flow<List<MissedCallReminder>>
 

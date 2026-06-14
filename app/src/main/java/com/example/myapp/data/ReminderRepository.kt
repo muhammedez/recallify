@@ -19,6 +19,12 @@ class ReminderRepository(private val dao: ReminderDao) {
     suspend fun getAllActiveReminders(): List<MissedCallReminder> =
         dao.getAllActiveReminders()
 
+    suspend fun insertNotificationLog(entry: NotificationLogEntry) =
+        dao.insertNotificationLogEntry(entry)
+
+    suspend fun getNotificationLog(callLogId: Long): List<NotificationLogEntry> =
+        dao.getNotificationLogByCallLogId(callLogId)
+
     suspend fun insertIfNotExists(reminder: MissedCallReminder): Boolean {
         val existing = dao.getByCallLogId(reminder.callLogId)
         if (existing == null) {
