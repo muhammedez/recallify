@@ -52,7 +52,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                windowInsets = WindowInsets(0.dp)
+                windowInsets = WindowInsets(top = 4.dp)
             )
         }
     ) { padding ->

@@ -36,7 +36,7 @@ fun HistoryReminderCard(
     modifier: Modifier = Modifier
 ) {
     val displayName = reminder.contactName ?: reminder.phoneNumber
-    val now = remember { System.currentTimeMillis() }
+    val now = System.currentTimeMillis()
     val missedTimeStr = DateTimeHelper.formatMissedTime(reminder.missedAt, now)
     val isCompleted = reminder.status == ReminderStatus.COMPLETED
     val statusLabel = if (isCompleted) "Completed" else "Dismissed"

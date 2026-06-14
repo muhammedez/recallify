@@ -49,7 +49,7 @@ fun ReminderCard(
 ) {
     val context = LocalContext.current
     val displayName = reminder.contactName ?: reminder.phoneNumber
-    val now = remember { System.currentTimeMillis() }
+    val now = System.currentTimeMillis()
     val missedTimeStr = DateTimeHelper.formatMissedTime(reminder.missedAt, now)
     val nextTimeStr = DateTimeHelper.formatNextReminder(reminder.nextNotifyAt, now)
 
@@ -152,7 +152,7 @@ fun ReminderCard(
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             Icons.Default.Call,
@@ -171,7 +171,7 @@ fun ReminderCard(
                         onClick = { onSnooze(reminder.callLogId) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             Icons.Default.Alarm,
@@ -190,7 +190,7 @@ fun ReminderCard(
                         onClick = { onMarkDone(reminder.callLogId) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         )

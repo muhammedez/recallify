@@ -41,8 +41,16 @@ class MissedCallReminderWorker(
         val missedCalls = scanner.scanMissedCallsSince(sinceTime)
         var newReminders = 0
         for (call in missedCalls) {
-            val existing = repository.getByCallLogId(call.callLogId)
-            if (existing == null) {
+            val existingByCallId = repository.getByCallLogId(call.callLogId)
+            if (existingByCallId != null) continue
+
+            val activeByPhone = repository.getActiveByPhoneNumber(call.phoneNumber)
+            if (activeByPhone != null) {
+                repository.update(activeByPhone.copy(
+                    missedAt = call.missedAt,
+                    nextNotifyAt = now
+                ))
+            } else {
                 val reminder = MissedCallReminder(
                     callLogId = call.callLogId,
                     phoneNumber = call.phoneNumber,

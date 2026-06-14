@@ -72,7 +72,7 @@ fun ReminderDetailScreen(
     var showDismissDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    val now = remember { System.currentTimeMillis() }
+    val now = System.currentTimeMillis()
 
     LaunchedEffect(callLogId) { viewModel.loadReminderByCallLogId(callLogId) }
 
@@ -123,7 +123,7 @@ fun ReminderDetailScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                windowInsets = WindowInsets(0.dp)
+                windowInsets = WindowInsets(top = 4.dp)
             )
         }
     ) { padding ->
@@ -249,7 +249,7 @@ fun ReminderDetailScreen(
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(7.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         Icons.Default.Call,
@@ -268,7 +268,7 @@ fun ReminderDetailScreen(
                     onClick = { showSnoozeDialog = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(7.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         Icons.Default.Alarm,
@@ -295,7 +295,7 @@ fun ReminderDetailScreen(
                     onClick = { viewModel.markCompleted(r.callLogId) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(7.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         Icons.Default.TaskAlt,
@@ -315,7 +315,7 @@ fun ReminderDetailScreen(
                         onClick = { showDismissDialog = true },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(7.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             Icons.Default.Delete,

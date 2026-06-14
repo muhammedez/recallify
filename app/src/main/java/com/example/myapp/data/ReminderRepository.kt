@@ -10,6 +10,9 @@ class ReminderRepository(private val dao: ReminderDao) {
 
     suspend fun getByCallLogId(callLogId: Long): MissedCallReminder? = dao.getByCallLogId(callLogId)
 
+    suspend fun getActiveByPhoneNumber(phoneNumber: String): MissedCallReminder? =
+        dao.getActiveByPhoneNumber(phoneNumber)
+
     suspend fun getRemindersDueForNotification(now: Long): List<MissedCallReminder> =
         dao.getRemindersDueForNotification(now)
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +23,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -71,7 +75,7 @@ fun SettingsScreen(
     var quietStartM by remember { mutableStateOf(settingsManager.quietHoursStartMinutes % 60) }
     var quietEndH by remember { mutableStateOf(settingsManager.quietHoursEndMinutes / 60) }
     var quietEndM by remember { mutableStateOf(settingsManager.quietHoursEndMinutes % 60) }
-    val now = remember { System.currentTimeMillis() }
+    val now = System.currentTimeMillis()
 
     val intervals = listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour")
     val maxRepeatOptions = listOf(0 to "Never", 3 to "After 3", 5 to "After 5", 10 to "After 10")
@@ -98,7 +102,7 @@ fun SettingsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
-                windowInsets = WindowInsets(0.dp)
+                windowInsets = WindowInsets(top = 4.dp)
             )
         }
     ) { padding ->
@@ -286,12 +290,18 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Privacy & About", style = MaterialTheme.typography.bodyMedium)
-                    Text("\u2192", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            if (com.example.myapp.BuildConfig.DEBUG) {
             SettingsSection(title = "Debug Tools") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -306,6 +316,7 @@ fun SettingsScreen(
                         OutlinedButton(onClick = { viewModel.resetOnboarding() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(6.dp)) { Text("Reset Onboarding") }
                     }
                 }
+            }
             }
 
             Spacer(modifier = Modifier.height(40.dp))

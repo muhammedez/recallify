@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import com.google.common.util.concurrent.ListenableFuture
 
 class ReminderViewModel(application: Application) : AndroidViewModel(application) {
@@ -55,6 +56,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _scanningLock = AtomicBoolean(false)
 
     private val _workerStatus = MutableStateFlow("Loading...")
     val workerStatus: StateFlow<String> = _workerStatus.asStateFlow()
@@ -127,7 +130,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun scanNow(silent: Boolean = false) {
-        if (_isScanning.value) return
+        if (!_scanningLock.compareAndSet(false, true)) return
         viewModelScope.launch {
             _isScanning.value = true
             try {
@@ -144,8 +147,16 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
                 var newCount = 0
                 for (call in missedCalls) {
-                    val existing = repository.getByCallLogId(call.callLogId)
-                    if (existing == null) {
+                    val existingByCallId = repository.getByCallLogId(call.callLogId)
+                    if (existingByCallId != null) continue
+
+                    val activeByPhone = repository.getActiveByPhoneNumber(call.phoneNumber)
+                    if (activeByPhone != null) {
+                        repository.update(activeByPhone.copy(
+                            missedAt = call.missedAt,
+                            nextNotifyAt = now
+                        ))
+                    } else {
                         val reminder = MissedCallReminder(
                             callLogId = call.callLogId,
                             phoneNumber = call.phoneNumber,
@@ -172,6 +183,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 _events.emit(UiEvent.Error("Scan failed: ${e.message}"))
             } finally {
                 _isScanning.value = false
+                _scanningLock.set(false)
             }
         }
     }
