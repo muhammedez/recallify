@@ -19,6 +19,9 @@ interface ReminderDao {
     @Query("SELECT * FROM missed_call_reminders WHERE callLogId = :callLogId")
     suspend fun getByCallLogId(callLogId: Long): MissedCallReminder?
 
+    @Query("SELECT * FROM missed_call_reminders WHERE status = 'ACTIVE' AND phoneNumber = :phoneNumber LIMIT 1")
+    suspend fun getActiveByPhoneNumber(phoneNumber: String): MissedCallReminder?
+
     @Query("SELECT * FROM missed_call_reminders WHERE status = 'ACTIVE' AND nextNotifyAt <= :now")
     suspend fun getRemindersDueForNotification(now: Long): List<MissedCallReminder>
 
