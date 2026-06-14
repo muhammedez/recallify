@@ -19,6 +19,12 @@ class ReminderRepository(private val dao: ReminderDao) {
     suspend fun getAllActiveReminders(): List<MissedCallReminder> =
         dao.getAllActiveReminders()
 
+    suspend fun insertNotificationLog(entry: NotificationLogEntry) =
+        dao.insertNotificationLogEntry(entry)
+
+    suspend fun getNotificationLog(callLogId: Long): List<NotificationLogEntry> =
+        dao.getNotificationLogByCallLogId(callLogId)
+
     suspend fun insertIfNotExists(reminder: MissedCallReminder): Boolean {
         val existing = dao.getByCallLogId(reminder.callLogId)
         if (existing == null) {
@@ -49,7 +55,7 @@ class ReminderRepository(private val dao: ReminderDao) {
     suspend fun snooze(callLogId: Long, intervalMinutes: Int) {
         val reminder = dao.getByCallLogId(callLogId) ?: return
         val newNext = System.currentTimeMillis() + (intervalMinutes * 60_000L)
-        dao.update(reminder.copy(nextNotifyAt = newNext))
+        dao.update(reminder.copy(nextNotifyAt = newNext, reminderIntervalMinutes = intervalMinutes))
     }
 
     suspend fun deleteHistoryOlderThan(cutoffMillis: Long) = dao.deleteHistoryOlderThan(cutoffMillis)

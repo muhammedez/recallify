@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +42,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -68,13 +72,17 @@ fun ReminderDetailScreen(
     onBack: () -> Unit
 ) {
     val reminder by viewModel.detailReminder.collectAsStateWithLifecycle()
+    val notificationLog by viewModel.notificationLog.collectAsStateWithLifecycle()
     var showSnoozeDialog by remember { mutableStateOf(false) }
     var showDismissDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val now = System.currentTimeMillis()
 
-    LaunchedEffect(callLogId) { viewModel.loadReminderByCallLogId(callLogId) }
+    LaunchedEffect(callLogId) {
+        viewModel.loadReminderByCallLogId(callLogId)
+        viewModel.loadNotificationLog(callLogId)
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -94,18 +102,33 @@ fun ReminderDetailScreen(
         }
     }
 
-    if (showDismissDialog) ConfirmDialog(
-        title = "Dismiss reminder?",
-        message = "You will stop receiving reminders for this missed call.",
-        confirmLabel = "Dismiss",
-        onConfirm = { reminder?.let { viewModel.dismissReminder(it.callLogId) }; showDismissDialog = false },
-        onDismiss = { showDismissDialog = false }
-    )
+    if (showDismissDialog) {
+        ConfirmDialog(
+            title = "Dismiss reminder?",
+            message = "Stop reminding you about this call? This cannot be undone.",
+            confirmLabel = "Dismiss",
+            confirmButtonColors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            ),
+            onConfirm = {
+                reminder?.let { viewModel.dismissReminder(it.callLogId) }
+                showDismissDialog = false
+                onBack()
+            },
+            onDismiss = { showDismissDialog = false }
+        )
+    }
 
-    if (showSnoozeDialog) SnoozeDialog(
-        onDismiss = { showSnoozeDialog = false },
-        onSnooze = { minutes -> reminder?.let { viewModel.snoozeReminder(it.callLogId, minutes) }; showSnoozeDialog = false }
-    )
+    if (showSnoozeDialog) {
+        SnoozeDialog(
+            onDismiss = { showSnoozeDialog = false },
+            onSnooze = { minutes ->
+                reminder?.let { viewModel.snoozeReminder(it.callLogId, minutes) }
+                showSnoozeDialog = false
+            }
+        )
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -198,7 +221,7 @@ fun ReminderDetailScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     DetailRow("Missed at", missedTimeStr)
-                    DetailRow("Repeat count", "${r.repeatCount}")
+                    DetailRow("Reminders sent", "${r.repeatCount}")
                     DetailRow("Next reminder", nextTimeStr)
                     DetailRow("Last notified", lastNotifiedStr)
                     if (!isActive) {
@@ -232,13 +255,55 @@ fun ReminderDetailScreen(
                 }
             }
 
+            if (notificationLog.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "Notification history",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        notificationLog.forEach { entry ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    "Notified at ${DateTimeHelper.formatMissedTime(entry.notifiedAt, now)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                Button(
                     onClick = {
                         context.startActivity(
                             Intent(Intent.ACTION_DIAL).apply {
@@ -248,40 +313,30 @@ fun ReminderDetailScreen(
                         )
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(7.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         Icons.Default.Call,
                         contentDescription = "Call back",
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.size(2.dp))
-                    Text(
-                        "Call",
-                        maxLines = 1,
-                        softWrap = false,
-                        style = MaterialTheme.typography.labelSmall
-                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Call", style = MaterialTheme.typography.labelMedium)
                 }
                 OutlinedButton(
                     onClick = { showSnoozeDialog = true },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(7.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         Icons.Default.Alarm,
                         contentDescription = "Snooze",
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.size(2.dp))
-                    Text(
-                        "Snooze",
-                        maxLines = 1,
-                        softWrap = false,
-                        style = MaterialTheme.typography.labelSmall
-                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Snooze", style = MaterialTheme.typography.labelMedium)
                 }
             }
 
@@ -292,43 +347,40 @@ fun ReminderDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
-                    onClick = { viewModel.markCompleted(r.callLogId) },
+                    onClick = { viewModel.markCompleted(r.callLogId); onBack() },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(7.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 ) {
                     Icon(
                         Icons.Default.TaskAlt,
                         contentDescription = "Mark done",
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.size(2.dp))
-                    Text(
-                        "Done",
-                        maxLines = 1,
-                        softWrap = false,
-                        style = MaterialTheme.typography.labelSmall
-                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Text("Done", style = MaterialTheme.typography.labelMedium)
                 }
                 if (isActive) {
                     OutlinedButton(
                         onClick = { showDismissDialog = true },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(7.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
                     ) {
                         Icon(
                             Icons.Default.Delete,
                             contentDescription = "Dismiss",
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.size(2.dp))
-                        Text(
-                            "Dismiss",
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.labelSmall
-                        )
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text("Dismiss", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }

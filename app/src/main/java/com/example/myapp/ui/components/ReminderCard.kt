@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
@@ -28,15 +29,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapp.data.MissedCallReminder
+import java.util.concurrent.TimeUnit
 
 @Composable
 fun ReminderCard(
@@ -52,6 +55,12 @@ fun ReminderCard(
     val now = System.currentTimeMillis()
     val missedTimeStr = DateTimeHelper.formatMissedTime(reminder.missedAt, now)
     val nextTimeStr = DateTimeHelper.formatNextReminder(reminder.nextNotifyAt, now)
+    val minutesUntilNext = TimeUnit.MILLISECONDS.toMinutes(reminder.nextNotifyAt - now)
+    val urgency = when {
+        minutesUntilNext < 10 -> Urgency.URGENT
+        minutesUntilNext in 10..20 -> Urgency.MEDIUM
+        else -> Urgency.NORMAL
+    }
 
     Card(
         onClick = { onCardClick(reminder.callLogId) },
@@ -71,7 +80,7 @@ fun ReminderCard(
                     .height(140.dp)
                     .padding(vertical = 14.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(urgency.borderColor())
             )
             Column(
                 modifier = Modifier
@@ -87,7 +96,9 @@ fun ReminderCard(
                         Text(
                             text = displayName,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -96,7 +107,7 @@ fun ReminderCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    StatusBadge(status = reminder.status)
+                    UrgencyBadge(urgency = urgency, minutesUntilNext = minutesUntilNext)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -130,19 +141,23 @@ fun ReminderCard(
                         Icons.Default.Alarm,
                         contentDescription = "Next reminder",
                         modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = urgency.borderColor()
                     )
                     Text(
                         "Next: $nextTimeStr",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = urgency.borderColor(),
                         modifier = Modifier.padding(start = 4.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
                         onClick = {
                             context.startActivity(
                                 Intent(Intent.ACTION_DIAL).apply {
@@ -151,66 +166,85 @@ fun ReminderCard(
                             )
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Icon(
                             Icons.Default.Call,
                             contentDescription = "Call back",
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(2.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "Call",
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                     OutlinedButton(
                         onClick = { onSnooze(reminder.callLogId) },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Icon(
                             Icons.Default.Alarm,
                             contentDescription = "Snooze",
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(2.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "Snooze",
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
-                    Button(
+                    TextButton(
                         onClick = { onMarkDone(reminder.callLogId) },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
                         Icon(
                             Icons.Default.TaskAlt,
                             contentDescription = "Mark done",
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(2.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "Done",
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun UrgencyBadge(urgency: Urgency, minutesUntilNext: Long) {
+    Box(
+        modifier = Modifier
+            .wrapContentWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(urgency.borderColor().copy(alpha = 0.20f))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Text(
+            text = "Due in ${minutesUntilNext}m",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = urgency.borderColor()
+        )
+    }
+}
+
+private enum class Urgency {
+    URGENT, MEDIUM, NORMAL;
+
+    @Composable
+    fun borderColor() = when (this) {
+        URGENT -> MaterialTheme.colorScheme.error
+        MEDIUM -> MaterialTheme.colorScheme.tertiary
+        NORMAL -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
 

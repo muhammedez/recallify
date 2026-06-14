@@ -65,6 +65,12 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
     private val _historyFilter = MutableStateFlow<ReminderStatus?>(null)
     val historyFilter: StateFlow<ReminderStatus?> = _historyFilter.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _notificationLog = MutableStateFlow<List<com.example.myapp.data.NotificationLogEntry>>(emptyList())
+    val notificationLog: StateFlow<List<com.example.myapp.data.NotificationLogEntry>> = _notificationLog.asStateFlow()
+
     private val _detailReminder = MutableStateFlow<MissedCallReminder?>(null)
     val detailReminder: StateFlow<MissedCallReminder?> = _detailReminder.asStateFlow()
 
@@ -96,9 +102,14 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         settings = settingsRepository.settings
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReminderSettings())
 
-        filteredHistoryReminders = combine(historyReminders, _historyFilter) { reminders, filter ->
-            if (filter == null) reminders
+        filteredHistoryReminders = combine(historyReminders, _historyFilter, _searchQuery) { reminders, filter, query ->
+            val statusFiltered = if (filter == null) reminders
             else reminders.filter { it.status == filter }
+            if (query.isBlank()) statusFiltered
+            else statusFiltered.filter {
+                (it.contactName?.contains(query, ignoreCase = true) == true) ||
+                it.phoneNumber.contains(query)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
         loadWorkerStatus()
@@ -210,6 +221,13 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             }
 
             notificationManager.showReminderNotification(reminder, currentSettings)
+            repository.insertNotificationLog(
+                com.example.myapp.data.NotificationLogEntry(
+                    callLogId = reminder.callLogId,
+                    notifiedAt = now,
+                    repeatCount = reminder.repeatCount + 1
+                )
+            )
 
             val updated = reminder.copy(
                 lastNotifiedAt = now,
@@ -305,6 +323,18 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
 
     fun setHistoryFilter(status: ReminderStatus?) {
         _historyFilter.value = status
+    }
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun loadNotificationLog(callLogId: Long) {
+        viewModelScope.launch {
+            _notificationLog.value = withContext(Dispatchers.IO) {
+                repository.getNotificationLog(callLogId)
+            }
+        }
     }
 
     fun loadReminderByCallLogId(callLogId: Long) {

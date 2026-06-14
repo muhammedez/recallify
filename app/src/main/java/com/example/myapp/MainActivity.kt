@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
     private var permissionPermanentlyDenied by mutableStateOf(false)
     private var callLogGranted by mutableStateOf(false)
     private var callLogPermanentlyDenied by mutableStateOf(false)
+    private var contactsGranted by mutableStateOf(false)
+    private var contactsPermanentlyDenied by mutableStateOf(false)
     private var notificationsGranted by mutableStateOf(true)
     private var notificationsPermanentlyDenied by mutableStateOf(false)
     private var hasLaunchedPermissionRequest = false
@@ -105,6 +107,12 @@ class MainActivity : ComponentActivity() {
         callLogPermanentlyDenied = !callLogGranted &&
                 hasLaunchedPermissionRequest &&
                 !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALL_LOG)
+        contactsGranted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.READ_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+        contactsPermanentlyDenied = !contactsGranted &&
+                hasLaunchedPermissionRequest &&
+                !shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)
         notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 this, Manifest.permission.POST_NOTIFICATIONS
@@ -116,7 +124,7 @@ class MainActivity : ComponentActivity() {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 hasLaunchedPermissionRequest &&
                 !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
-        permissionPermanentlyDenied = callLogPermanentlyDenied || notificationsPermanentlyDenied
+        permissionPermanentlyDenied = callLogPermanentlyDenied || contactsPermanentlyDenied || notificationsPermanentlyDenied
     }
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -214,6 +222,8 @@ class MainActivity : ComponentActivity() {
                 PermissionScreen(
                     callLogGranted = callLogGranted,
                     callLogPermanentlyDenied = callLogPermanentlyDenied,
+                    contactsGranted = contactsGranted,
+                    contactsPermanentlyDenied = contactsPermanentlyDenied,
                     notificationsGranted = notificationsGranted,
                     notificationsPermanentlyDenied = notificationsPermanentlyDenied,
                     onRequestPermissions = {
@@ -294,6 +304,7 @@ class MainActivity : ComponentActivity() {
                                         viewModel = viewModel,
                                         onNavigateToPrivacy = { navController.navigate("privacy") },
                                         callLogGranted = callLogGranted,
+                                        contactsGranted = contactsGranted,
                                         notificationsGranted = notificationsGranted
                                     )
                                 }
@@ -336,6 +347,7 @@ class MainActivity : ComponentActivity() {
 
     private fun getRequiredPermissions(): Array<String> {
         val perms = mutableListOf(Manifest.permission.READ_CALL_LOG)
+        perms.add(Manifest.permission.READ_CONTACTS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             perms.add(Manifest.permission.POST_NOTIFICATIONS)
         }

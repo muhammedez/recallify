@@ -127,17 +127,18 @@ fun HistoryReminderCard(
                 }
 
                 reminder.dismissReason?.let { reason ->
-                    val reasonLabel = when (reason) {
-                        "MAX_REPEAT_REACHED" -> "Max repeat reached"
-                        "USER_DISMISSED" -> "User dismissed"
-                        else -> reason
+                    if (reason != "USER_DISMISSED") {
+                        val reasonLabel = when (reason) {
+                            "MAX_REPEAT_REACHED" -> "Max repeat reached"
+                            else -> reason
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            reasonLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        reasonLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
                 }
             }
         }

@@ -25,11 +25,13 @@ import androidx.compose.ui.unit.dp
 fun PermissionScreen(
     callLogGranted: Boolean,
     callLogPermanentlyDenied: Boolean,
+    contactsGranted: Boolean,
+    contactsPermanentlyDenied: Boolean,
     notificationsGranted: Boolean,
     notificationsPermanentlyDenied: Boolean,
     onRequestPermissions: () -> Unit
 ) {
-    val allPermanentlyDenied = callLogPermanentlyDenied || notificationsPermanentlyDenied
+    val allPermanentlyDenied = callLogPermanentlyDenied || contactsPermanentlyDenied || notificationsPermanentlyDenied
 
     Column(
         modifier = Modifier
@@ -49,6 +51,13 @@ fun PermissionScreen(
             description = "CallNudge needs call log permission to detect missed calls.\nYour call data stays on your phone.",
             granted = callLogGranted,
             permanentlyDenied = callLogPermanentlyDenied
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        PermissionStatusRow(
+            label = "Contacts",
+            description = "CallNudge needs contacts permission to look up contact names and auto-fill phone numbers.",
+            granted = contactsGranted,
+            permanentlyDenied = contactsPermanentlyDenied
         )
         Spacer(modifier = Modifier.height(16.dp))
         PermissionStatusRow(
