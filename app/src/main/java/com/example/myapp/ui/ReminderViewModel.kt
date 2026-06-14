@@ -126,7 +126,8 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun scanNow() {
+    fun scanNow(silent: Boolean = false) {
+        if (_isScanning.value) return
         viewModelScope.launch {
             _isScanning.value = true
             try {
@@ -161,7 +162,10 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 settingsRepository.setLastScanTime(now)
-                _events.emit(UiEvent.ScanResult(newCount))
+                sendNotificationsForDueReminders()
+                if (!silent) {
+                    _events.emit(UiEvent.ScanResult(newCount))
+                }
             } catch (e: SecurityException) {
                 _events.emit(UiEvent.Error("Call log permission required"))
             } catch (e: Exception) {
@@ -169,6 +173,43 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             } finally {
                 _isScanning.value = false
             }
+        }
+    }
+
+    private suspend fun sendNotificationsForDueReminders() {
+        if (!notificationManager.hasNotificationPermission()) return
+        val now = System.currentTimeMillis()
+        val currentSettings = settingsRepository.settings.first()
+
+        val dueReminders = repository.getRemindersDueForNotification(now)
+        var sentCount = 0
+        for (reminder in dueReminders) {
+            if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, currentSettings.maxRepeatCount)) {
+                repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
+                continue
+            }
+
+            if (currentSettings.quietHoursEnabled) {
+                val cal = Calendar.getInstance()
+                val currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+                if (ReminderLogic.isInQuietHours(currentMinutes, currentSettings.quietHoursStartMinutes, currentSettings.quietHoursEndMinutes)) {
+                    continue
+                }
+            }
+
+            notificationManager.showReminderNotification(reminder, currentSettings)
+
+            val updated = reminder.copy(
+                lastNotifiedAt = now,
+                nextNotifyAt = now + (reminder.reminderIntervalMinutes * 60_000L),
+                repeatCount = reminder.repeatCount + 1
+            )
+            repository.update(updated)
+            sentCount++
+        }
+
+        if (sentCount > 0) {
+            settingsRepository.setLastNotificationTime(now)
         }
     }
 
@@ -333,40 +374,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                     _events.emit(UiEvent.Error("Notification permission required"))
                     return@launch
                 }
-                val now = System.currentTimeMillis()
-                val currentSettings = settingsRepository.settings.first()
-
-                val dueReminders = repository.getRemindersDueForNotification(now)
-                var sentCount = 0
-                for (reminder in dueReminders) {
-                    if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, currentSettings.maxRepeatCount)) {
-                        repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
-                        continue
-                    }
-
-                    if (currentSettings.quietHoursEnabled) {
-                        val cal = Calendar.getInstance()
-                        val currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-                        if (ReminderLogic.isInQuietHours(currentMinutes, currentSettings.quietHoursStartMinutes, currentSettings.quietHoursEndMinutes)) {
-                            continue
-                        }
-                    }
-
-                    notificationManager.showReminderNotification(reminder, currentSettings)
-
-                    val updated = reminder.copy(
-                        lastNotifiedAt = now,
-                        nextNotifyAt = now + (reminder.reminderIntervalMinutes * 60_000L),
-                        repeatCount = reminder.repeatCount + 1
-                    )
-                    repository.update(updated)
-                    sentCount++
-                }
-
-                if (sentCount > 0) {
-                    settingsRepository.setLastNotificationTime(now)
-                    _events.emit(UiEvent.ScanResult(0))
-                }
+                sendNotificationsForDueReminders()
             } catch (_: Exception) {
                 _events.emit(UiEvent.Error("Failed to run reminder check"))
             }

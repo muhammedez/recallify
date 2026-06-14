@@ -35,6 +35,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,8 +72,13 @@ import com.example.myapp.ui.ReminderDetailScreen
 import com.example.myapp.ui.ReminderViewModel
 import com.example.myapp.ui.RemindersScreen
 import com.example.myapp.ui.SettingsScreen
+import com.example.myapp.calllog.CallLogObserver
 import com.example.myapp.ui.theme.CallNudgeTheme
 import com.example.myapp.worker.MissedCallReminderWorker
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
@@ -151,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(allPermissionsGranted) {
                 if (allPermissionsGranted) {
-                    viewModel.scanNow()
+                    viewModel.scanNow(silent = true)
                     viewModel.performHealthCheck()
                 }
             }
@@ -165,6 +171,35 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(pagerState.currentPage) {
                 selectedTab = pagerState.currentPage
+            }
+
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            val context = LocalContext.current
+
+            DisposableEffect(lifecycle) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME && allPermissionsGranted) {
+                        viewModel.scanNow(silent = true)
+                    }
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
+
+            DisposableEffect(lifecycle, allPermissionsGranted) {
+                if (allPermissionsGranted) {
+                    val callLogObserver = CallLogObserver(
+                        context = context,
+                        scope = scope,
+                        onCallLogChanged = {
+                            viewModel.scanNow(silent = true)
+                        }
+                    )
+                    callLogObserver.register()
+                    onDispose { callLogObserver.unregister() }
+                } else {
+                    onDispose { }
+                }
             }
 
             if (showSplash) {
