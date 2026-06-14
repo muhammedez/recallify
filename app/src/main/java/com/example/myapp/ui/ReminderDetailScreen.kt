@@ -352,8 +352,8 @@ fun ReminderDetailScreen(
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = androidx.compose.ui.graphics.Color(0xFF2E7D61),
+                        contentColor = androidx.compose.ui.graphics.Color.White
                     )
                 ) {
                     Icon(

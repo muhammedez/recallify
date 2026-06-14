@@ -242,9 +242,9 @@ private enum class Urgency {
 
     @Composable
     fun borderColor() = when (this) {
-        URGENT -> MaterialTheme.colorScheme.error
-        MEDIUM -> MaterialTheme.colorScheme.tertiary
-        NORMAL -> MaterialTheme.colorScheme.onSurfaceVariant
+        URGENT -> androidx.compose.ui.graphics.Color(0xFFE53935)
+        MEDIUM -> androidx.compose.ui.graphics.Color(0xFFFFA726)
+        NORMAL -> androidx.compose.ui.graphics.Color(0xFF616161)
     }
 }
 

@@ -2,13 +2,14 @@ package com.example.myapp.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SnoozeDialog(
     onDismiss: () -> Unit,
@@ -43,11 +44,11 @@ fun SnoozeDialog(
     var customMinutes by remember { mutableStateOf("") }
 
     val presets = listOf(
-        5 to "5 min",
-        15 to "15 min",
-        30 to "30 min",
-        60 to "1 hr",
-        120 to "2 hr"
+        5 to "5m",
+        15 to "15m",
+        30 to "30m",
+        60 to "1h",
+        120 to "2h"
     )
 
     val canConfirm = selectedMinutes != null || customMinutes.isNotBlank()
@@ -71,11 +72,11 @@ fun SnoozeDialog(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            FlowRow(
+            LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
-                presets.forEach { (minutes, label) ->
+                items(presets) { (minutes, label) ->
                     FilterChip(
                         selected = selectedMinutes == minutes,
                         onClick = {
