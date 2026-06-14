@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -228,6 +231,8 @@ class MainActivity : ComponentActivity() {
                 val showBottomBar = currentRoute == "main" || currentRoute == null
 
                 Scaffold(
+                    contentWindowInsets = WindowInsets.systemBars
+                        .exclude(WindowInsets.navigationBars),
                     bottomBar = {
                         if (showBottomBar) {
                             NavigationBar(
