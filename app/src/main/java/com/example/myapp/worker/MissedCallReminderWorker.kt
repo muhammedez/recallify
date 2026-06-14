@@ -58,7 +58,8 @@ class MissedCallReminderWorker(
                     missedAt = call.missedAt,
                     status = ReminderStatus.ACTIVE,
                     nextNotifyAt = now,
-                    createdAt = now
+                    createdAt = now,
+                    reminderIntervalMinutes = settings.defaultReminderIntervalMinutes
                 )
                 if (repository.insertIfNotExists(reminder)) {
                     newReminders++

@@ -38,6 +38,10 @@ class SettingsRepository(private val context: Context) {
         dataStore.edit { it[KEY_INTERVAL] = minutes }
     }
 
+    suspend fun setDefaultReminderInterval(minutes: Int) {
+        dataStore.edit { it[KEY_INTERVAL] = minutes }
+    }
+
     suspend fun setLastScanTime(millis: Long) {
         dataStore.edit { it[KEY_LAST_SCAN] = millis }
     }
@@ -60,6 +64,18 @@ class SettingsRepository(private val context: Context) {
             it[KEY_QUIET_START] = startMinutes
             it[KEY_QUIET_END] = endMinutes
         }
+    }
+
+    suspend fun setQuietHoursEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_QUIET_ENABLED] = enabled }
+    }
+
+    suspend fun setQuietHoursStart(minutes: Int) {
+        dataStore.edit { it[KEY_QUIET_START] = minutes }
+    }
+
+    suspend fun setQuietHoursEnd(minutes: Int) {
+        dataStore.edit { it[KEY_QUIET_END] = minutes }
     }
 
     suspend fun setHistoryCleanupDays(days: Int) {

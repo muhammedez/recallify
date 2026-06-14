@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.myapp.data.SettingsManager
 import com.example.myapp.ui.components.DateTimeHelper
 import com.example.myapp.ui.components.PermissionItem
 import com.example.myapp.ui.components.PermissionWarningCard
@@ -66,18 +65,17 @@ fun SettingsScreen(
     notificationsGranted: Boolean = false
 ) {
     val context = LocalContext.current
-    val settingsManager = remember { SettingsManager(context) }
 
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val activeCount by viewModel.activeReminderCount.collectAsStateWithLifecycle()
     val workerStatus by viewModel.workerStatus.collectAsStateWithLifecycle()
     val notificationWarning by viewModel.notificationWarning.collectAsStateWithLifecycle()
 
-    var quietEnabled by remember { mutableStateOf(settingsManager.quietHoursEnabled) }
-    var quietStartH by remember { mutableStateOf(settingsManager.quietHoursStartMinutes / 60) }
-    var quietStartM by remember { mutableStateOf(settingsManager.quietHoursStartMinutes % 60) }
-    var quietEndH by remember { mutableStateOf(settingsManager.quietHoursEndMinutes / 60) }
-    var quietEndM by remember { mutableStateOf(settingsManager.quietHoursEndMinutes % 60) }
+    val quietEnabled = settings?.quietHoursEnabled ?: false
+    val quietStartH = (settings?.quietHoursStartMinutes ?: 0) / 60
+    val quietStartM = (settings?.quietHoursStartMinutes ?: 0) % 60
+    val quietEndH = (settings?.quietHoursEndMinutes ?: 0) / 60
+    val quietEndM = (settings?.quietHoursEndMinutes ?: 0) % 60
     var showTechnicalInfo by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
 
@@ -133,10 +131,10 @@ fun SettingsScreen(
                         Text("Reminder interval", fontWeight = FontWeight.Medium)
                         intervals.forEach { (minutes, label) ->
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { settingsManager.defaultReminderIntervalMinutes = minutes }.padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().clickable { viewModel.setReminderInterval(minutes) }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(selected = settingsManager.defaultReminderIntervalMinutes == minutes, onClick = { settingsManager.defaultReminderIntervalMinutes = minutes })
+                                RadioButton(selected = settings?.defaultReminderIntervalMinutes == minutes, onClick = { viewModel.setReminderInterval(minutes) })
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(label, style = MaterialTheme.typography.bodyMedium)
                             }
@@ -146,10 +144,10 @@ fun SettingsScreen(
                         maxRepeatOptions.forEach { (count, pair) ->
                             val (label, description) = pair
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { settingsManager.maxRepeatCount = count }.padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().clickable { viewModel.setMaxRepeatCount(count) }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(selected = settingsManager.maxRepeatCount == count, onClick = { settingsManager.maxRepeatCount = count })
+                                RadioButton(selected = settings?.maxRepeatCount == count, onClick = { viewModel.setMaxRepeatCount(count) })
                                 Column(modifier = Modifier.padding(start = 8.dp)) {
                                     Text(label, style = MaterialTheme.typography.bodyMedium)
                                     Text(
@@ -168,28 +166,28 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(if (quietEnabled) "Enabled" else "Disabled", style = MaterialTheme.typography.bodyMedium)
-                            Switch(checked = quietEnabled, onCheckedChange = { quietEnabled = it; settingsManager.quietHoursEnabled = it })
+                            Switch(checked = quietEnabled, onCheckedChange = { viewModel.setQuietHoursEnabled(it) })
                         }
                         if (quietEnabled) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Start", style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterVertically))
-                                TimePicker(quietStartH, quietStartM, { quietStartH = it; settingsManager.quietHoursStartMinutes = quietStartH * 60 + quietStartM }, { quietStartM = it; settingsManager.quietHoursStartMinutes = quietStartH * 60 + quietStartM })
+                                TimePicker(quietStartH, quietStartM, { viewModel.setQuietHoursStart(it * 60 + quietStartM) }, { viewModel.setQuietHoursStart(quietStartH * 60 + it) })
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("End", style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterVertically))
-                                TimePicker(quietEndH, quietEndM, { quietEndH = it; settingsManager.quietHoursEndMinutes = quietEndH * 60 + quietEndM }, { quietEndM = it; settingsManager.quietHoursEndMinutes = quietEndH * 60 + quietEndM })
+                                TimePicker(quietEndH, quietEndM, { viewModel.setQuietHoursEnd(it * 60 + quietEndM) }, { viewModel.setQuietHoursEnd(quietEndH * 60 + it) })
                             }
                         }
                         HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                         Text("History cleanup", fontWeight = FontWeight.Medium)
                         cleanupOptions.forEach { (days, label) ->
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { settingsManager.historyCleanupDays = days }.padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().clickable { viewModel.setHistoryCleanupDays(days) }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(selected = settingsManager.historyCleanupDays == days, onClick = { settingsManager.historyCleanupDays = days })
+                                RadioButton(selected = settings?.historyCleanupDays == days, onClick = { viewModel.setHistoryCleanupDays(days) })
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(label, style = MaterialTheme.typography.bodyMedium)
                             }
