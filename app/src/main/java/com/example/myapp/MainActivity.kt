@@ -181,8 +181,11 @@ class MainActivity : ComponentActivity() {
 
             DisposableEffect(lifecycle) {
                 val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME && allPermissionsGranted) {
-                        viewModel.scanNow(silent = true)
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        updatePermissionState()
+                        if (allPermissionsGranted) {
+                            viewModel.scanNow(silent = true)
+                        }
                     }
                 }
                 lifecycle.addObserver(observer)
