@@ -3,6 +3,7 @@ package com.example.myapp.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -99,8 +100,7 @@ fun HistoryScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
-                ),
-                windowInsets = WindowInsets(0.dp)
+                )
             )
         }
     ) { padding ->
@@ -143,7 +143,9 @@ fun HistoryScreen(
                     icon = Icons.Default.History
                 )
             } else {
-                LazyColumn {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
                     items(historyReminders, key = { it.callLogId }) { reminder ->
                         HistoryReminderCard(reminder = reminder)
                     }

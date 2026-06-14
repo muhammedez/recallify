@@ -71,7 +71,7 @@ fun RemindersScreen(
     var showSnoozeDialogForId by remember { mutableStateOf<Long?>(null) }
     var showDismissDialogForId by remember { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val now = remember { System.currentTimeMillis() }
+    val now = System.currentTimeMillis()
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -147,8 +147,7 @@ fun RemindersScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
-                ),
-                windowInsets = WindowInsets(0.dp)
+                )
             )
         },
         floatingActionButton = {
