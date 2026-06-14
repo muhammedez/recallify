@@ -107,9 +107,7 @@ fun ReminderCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    if (urgency != Urgency.NORMAL) {
-                        UrgencyBadge(urgency = urgency, minutesUntilNext = minutesUntilNext)
-                    }
+                    UrgencyBadge(urgency = urgency, minutesUntilNext = minutesUntilNext)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -227,7 +225,7 @@ private fun UrgencyBadge(urgency: Urgency, minutesUntilNext: Long) {
         modifier = Modifier
             .wrapContentWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(urgency.borderColor().copy(alpha = 0.15f))
+            .background(urgency.borderColor().copy(alpha = 0.20f))
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(
@@ -246,7 +244,7 @@ private enum class Urgency {
     fun borderColor() = when (this) {
         URGENT -> MaterialTheme.colorScheme.error
         MEDIUM -> MaterialTheme.colorScheme.tertiary
-        NORMAL -> MaterialTheme.colorScheme.outlineVariant
+        NORMAL -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
 
