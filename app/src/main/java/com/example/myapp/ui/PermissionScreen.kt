@@ -48,21 +48,21 @@ fun PermissionScreen(
 
         PermissionStatusRow(
             label = "Call log access",
-            description = "CallNudge needs call log permission to detect missed calls.\nYour call data stays on your phone.",
+            description = "Recallify needs call log permission to detect missed calls.\nYour call data stays on your phone.",
             granted = callLogGranted,
             permanentlyDenied = callLogPermanentlyDenied
         )
         Spacer(modifier = Modifier.height(16.dp))
         PermissionStatusRow(
             label = "Contacts",
-            description = "CallNudge needs contacts permission to look up contact names and auto-fill phone numbers.",
+            description = "Recallify needs contacts permission to look up contact names and auto-fill phone numbers.",
             granted = contactsGranted,
             permanentlyDenied = contactsPermanentlyDenied
         )
         Spacer(modifier = Modifier.height(16.dp))
         PermissionStatusRow(
             label = "Notifications",
-            description = "CallNudge needs notification permission to remind you about missed calls.",
+            description = "Recallify needs notification permission to remind you about missed calls.",
             granted = notificationsGranted,
             permanentlyDenied = notificationsPermanentlyDenied
         )
@@ -71,7 +71,7 @@ fun PermissionScreen(
 
         if (allPermanentlyDenied) {
             Text(
-                text = "Permission is required for CallNudge to work properly.",
+                text = "Permission is required for Recallify to work properly.",
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

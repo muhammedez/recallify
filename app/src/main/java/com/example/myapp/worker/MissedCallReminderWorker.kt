@@ -22,7 +22,7 @@ class MissedCallReminderWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        Log.d("CallNudge", "Worker started")
+        Log.d("Recallify", "Worker started")
         val db = AppDatabase.getDatabase(applicationContext)
         val repository = ReminderRepository(db.reminderDao())
         val scanner = MissedCallScanner(applicationContext)
@@ -67,12 +67,12 @@ class MissedCallReminderWorker(
             }
         }
         if (newReminders > 0) {
-            Log.d("CallNudge", "New reminders inserted: $newReminders")
+            Log.d("Recallify", "New reminders inserted: $newReminders")
         }
 
         val repaired = repository.repairActiveReminders(settings.defaultReminderIntervalMinutes)
         if (repaired > 0) {
-            Log.d("CallNudge", "Repaired reminders: $repaired")
+            Log.d("Recallify", "Repaired reminders: $repaired")
         }
 
         val dueReminders = repository.getRemindersDueForNotification(now)
@@ -80,7 +80,7 @@ class MissedCallReminderWorker(
         for (reminder in dueReminders) {
             if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, settings.maxRepeatCount)) {
                 repository.markDismissed(reminder.callLogId, DismissReason.MAX_REPEAT_REACHED)
-                Log.d("CallNudge", "Reminder dismissed: max repeat reached")
+                Log.d("Recallify", "Reminder dismissed: max repeat reached")
                 continue
             }
 
@@ -89,7 +89,7 @@ class MissedCallReminderWorker(
                 calendar.timeInMillis = now
                 val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
                 if (ReminderLogic.isInQuietHours(currentMinutes, settings.quietHoursStartMinutes, settings.quietHoursEndMinutes)) {
-                    Log.d("CallNudge", "Notification skipped: quiet hours active")
+                    Log.d("Recallify", "Notification skipped: quiet hours active")
                     continue
                 }
             }
@@ -112,7 +112,7 @@ class MissedCallReminderWorker(
             repository.update(updated)
         }
         if (notificationsSent > 0) {
-            Log.d("CallNudge", "Notifications sent: $notificationsSent")
+            Log.d("Recallify", "Notifications sent: $notificationsSent")
         }
 
         if (settings.historyCleanupDays > 0) {
@@ -126,7 +126,7 @@ class MissedCallReminderWorker(
             settingsRepository.setLastNotificationTime(now)
         }
 
-        Log.d("CallNudge", "Worker completed")
+        Log.d("Recallify", "Worker completed")
         return Result.success()
     }
 }

@@ -42,7 +42,7 @@ fun OnboardingScreen(onContinue: () -> Unit) {
             )
         }
         Spacer(modifier = Modifier.height(32.dp))
-        Text("CallNudge", style = MaterialTheme.typography.displaySmall)
+        Text("Recallify", style = MaterialTheme.typography.displaySmall)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             "Reminds you about missed calls\nuntil you handle them.",

@@ -172,7 +172,7 @@ fun RemindersScreen(
                 title = {
                     Column {
                         Text(
-                            "CallNudge",
+                            "Recallify",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(

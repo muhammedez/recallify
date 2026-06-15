@@ -121,7 +121,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             _workerStatus.value = withContext(Dispatchers.IO) {
                 val workManager = WorkManager.getInstance(getApplication<Application>())
                 val query = WorkQuery.Builder
-                    .fromUniqueWorkNames(listOf("call_nudge_work"))
+                    .fromUniqueWorkNames(listOf("recallify_work"))
                     .addStates(listOf(
                         WorkInfo.State.ENQUEUED,
                         WorkInfo.State.RUNNING,
@@ -354,7 +354,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
             try {
                 val workManager = WorkManager.getInstance(getApplication<Application>())
                 val query = WorkQuery.Builder
-                    .fromUniqueWorkNames(listOf("call_nudge_work"))
+                    .fromUniqueWorkNames(listOf("recallify_work"))
                     .addStates(listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
                     .build()
                 val activeWork = workManager.getWorkInfos(query).get()
@@ -365,7 +365,7 @@ class ReminderViewModel(application: Application) : AndroidViewModel(application
                         .setConstraints(Constraints.Builder().build())
                         .build()
                     workManager.enqueueUniquePeriodicWork(
-                        "call_nudge_work",
+                        "recallify_work",
                         ExistingPeriodicWorkPolicy.KEEP,
                         workRequest
                     )

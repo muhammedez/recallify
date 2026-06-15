@@ -100,7 +100,7 @@ private val DarkColors = darkColorScheme(
 )
 
 @Composable
-fun CallNudgeTheme(
+fun RecallifyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {

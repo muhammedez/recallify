@@ -63,7 +63,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp)
         ) {
-            Text("CallNudge", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Recallify", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(4.dp))
             Text("Version $versionName", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(28.dp))
@@ -72,7 +72,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
             Text("Privacy", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                "CallNudge reads your missed calls only to create reminders.\n\n" +
+                "Recallify reads your missed calls only to create reminders.\n\n" +
                     "Your call data stays on your phone.\n" +
                     "No data is uploaded.\n" +
                     "No account is required.\n" +
@@ -86,7 +86,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
             Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                "CallNudge is a simple local reminder app for missed calls. It works entirely on your device with no internet access required.",
+                "Recallify is a simple local reminder app for missed calls. It works entirely on your device with no internet access required.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.fillMaxWidth()
             )

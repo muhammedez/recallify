@@ -22,7 +22,7 @@ import java.util.Calendar
 class ReminderNotificationManager(private val context: Context) {
 
     companion object {
-        const val CHANNEL_ID = "call_nudge_reminders"
+        const val CHANNEL_ID = "recallify_reminders"
         const val CHANNEL_NAME = "Missed Call Reminders"
         const val CHANNEL_DESC = "Repeated reminders for missed calls you have not handled."
         const val ACTION_CALL_BACK = "com.example.myapp.ACTION_CALL_BACK"
@@ -69,31 +69,31 @@ class ReminderNotificationManager(private val context: Context) {
 
     fun canSendNotification(reminder: MissedCallReminder, settings: ReminderSettings): Boolean {
         if (reminder.status != ReminderStatus.ACTIVE) {
-            Log.d("CallNudge", "Notification skipped: reminder not active")
+            Log.d("Recallify", "Notification skipped: reminder not active")
             return false
         }
         if (!hasNotificationPermission()) {
-            Log.w("CallNudge", "Notification skipped: permission missing")
+            Log.w("Recallify", "Notification skipped: permission missing")
             return false
         }
         if (!isNotificationChannelCreated()) {
-            Log.w("CallNudge", "Notification skipped: channel not created")
+            Log.w("Recallify", "Notification skipped: channel not created")
             return false
         }
         if (settings.quietHoursEnabled) {
             val calendar = Calendar.getInstance()
             val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
             if (ReminderLogic.isInQuietHours(currentMinutes, settings.quietHoursStartMinutes, settings.quietHoursEndMinutes)) {
-                Log.d("CallNudge", "Notification skipped: quiet hours active")
+                Log.d("Recallify", "Notification skipped: quiet hours active")
                 return false
             }
         }
         if (ReminderLogic.shouldAutoDismiss(reminder.repeatCount, settings.maxRepeatCount)) {
-            Log.d("CallNudge", "Notification skipped: max repeat reached")
+            Log.d("Recallify", "Notification skipped: max repeat reached")
             return false
         }
         if (reminder.nextNotifyAt > System.currentTimeMillis()) {
-            Log.d("CallNudge", "Notification skipped: not due yet")
+            Log.d("Recallify", "Notification skipped: not due yet")
             return false
         }
         return true
@@ -147,7 +147,7 @@ class ReminderNotificationManager(private val context: Context) {
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("CallNudge")
+            .setContentTitle("Recallify")
             .setContentText("Missed call from $displayName")
             .setStyle(
                 NotificationCompat.BigTextStyle()
@@ -176,11 +176,11 @@ class ReminderNotificationManager(private val context: Context) {
             val manager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(notificationId, notification)
-            Log.d("CallNudge", "Notification sent: reminder #${reminder.repeatCount + 1}")
+            Log.d("Recallify", "Notification sent: reminder #${reminder.repeatCount + 1}")
         } catch (e: SecurityException) {
-            Log.w("CallNudge", "Notification failed: permission denied")
+            Log.w("Recallify", "Notification failed: permission denied")
         } catch (e: Exception) {
-            Log.w("CallNudge", "Notification failed: ${e.message}")
+            Log.w("Recallify", "Notification failed: ${e.message}")
         }
     }
 

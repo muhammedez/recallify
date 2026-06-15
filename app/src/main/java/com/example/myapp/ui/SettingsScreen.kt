@@ -244,7 +244,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            "If reminders are delayed, disable battery optimization for CallNudge in Android settings.",
+                            "If reminders are delayed, disable battery optimization for Recallify in Android settings.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -378,7 +378,7 @@ private fun AppVersionFooter() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "CallNudge v$versionName",
+            text = "Recallify v$versionName",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
         )
