@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myapp"
+    namespace = "com.muhammedez.recallify"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.myapp"
+        applicationId = "com.muhammedez.recallify"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
