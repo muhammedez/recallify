@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 class SettingsManager(context: Context) {
 
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("call_nudge_settings", Context.MODE_PRIVATE)
+        context.getSharedPreferences("recallify_settings", Context.MODE_PRIVATE)
 
     var defaultReminderIntervalMinutes: Int
         get() = prefs.getInt(KEY_INTERVAL, 30)

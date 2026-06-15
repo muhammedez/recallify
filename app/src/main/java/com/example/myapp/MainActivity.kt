@@ -76,7 +76,7 @@ import com.example.myapp.ui.ReminderViewModel
 import com.example.myapp.ui.RemindersScreen
 import com.example.myapp.ui.SettingsScreen
 import com.example.myapp.calllog.CallLogObserver
-import com.example.myapp.ui.theme.CallNudgeTheme
+import com.example.myapp.ui.theme.RecallifyTheme
 import com.example.myapp.worker.MissedCallReminderWorker
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            CallNudgeTheme {
+            RecallifyTheme {
             val navController = rememberNavController()
             val viewModel: ReminderViewModel = viewModel()
             val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -364,7 +364,7 @@ class MainActivity : ComponentActivity() {
             .build()
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "call_nudge_work",
+            "recallify_work",
             ExistingPeriodicWorkPolicy.KEEP,
             workRequest
         )
@@ -393,7 +393,7 @@ private fun SplashScreen() {
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "CallNudge",
+                text = "Recallify",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
